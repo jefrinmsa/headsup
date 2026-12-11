@@ -39,7 +39,7 @@ class HeadsUpListenerModule : Module() {
         "listenerConnected" to MentionBus.listenerConnected,
         "notificationsAllowed" to NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
         "sdkInt" to Build.VERSION.SDK_INT,
-        "hiddenPreviewApps" to emptyList<String>(), // FR-L11 (P1 priority), later
+        "hiddenPreviewApps" to Prefs.hiddenPreviewApps(context),
         "debugBuild" to Prefs.isDebuggable(ctx),
       )
     }

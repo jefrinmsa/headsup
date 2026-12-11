@@ -73,7 +73,30 @@ internal object Prefs {
     sp(ctx).edit().putString(K_WORKER_URL, workerUrl).putString(K_WALLET, wallet).putBoolean(K_PERSONALISE, personalise).apply()
   }
 
+  private fun previewDay() = System.currentTimeMillis() / 86_400_000L
+
+  @Synchronized
+  fun recordEmptyPreview(ctx: Context, pkg: String) {
+    val settings = sp(ctx)
+    val day = previewDay()
+    val key = "preview:$pkg"
+    val count = if (settings.getLong("$key:day", -1L) == day) settings.getInt(key, 0) else 0
+    if (count < 4) settings.edit().putLong("$key:day", day).putInt(key, count + 1).apply()
+  }
+
+  fun hiddenPreviewApps(ctx: Context): List<String> {
+    val settings = sp(ctx)
+    val day = previewDay()
+    return KNOWN_CHAT_APPS.filter { (pkg, _) ->
+      val key = "preview:$pkg"
+      settings.getLong("$key:day", -1L) == day && settings.getInt(key, 0) >= 4 && isSourceAllowed(ctx, pkg)
+    }.map { it.second }.distinct()
+  }
+
   fun clear(ctx: Context) {
-    sp(ctx).edit().remove(K_SEEN).apply()
+    val settings = sp(ctx)
+    val edit = settings.edit().remove(K_SEEN).remove(K_ALLOWLIST).remove(K_WALLET).remove(K_PERSONALISE)
+    settings.all.keys.filter { it.startsWith("preview:") }.forEach { edit.remove(it) }
+    edit.apply()
   }
 }

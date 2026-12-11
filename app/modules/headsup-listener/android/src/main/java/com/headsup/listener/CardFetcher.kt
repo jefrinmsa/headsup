@@ -40,7 +40,7 @@ internal object CardFetcher {
     return base.newBuilder()
       .addPathSegments("v1/card")
       .addQueryParameter("token", token)
-      .apply { if (wallet != null && TokenRule.isMint(wallet)) addQueryParameter("wallet", wallet) }
+      .apply { if (wallet != null && TokenRule.isMint(wallet) && TokenRule.isMint(token)) addQueryParameter("wallet", wallet) }
       .build()
   }
 
