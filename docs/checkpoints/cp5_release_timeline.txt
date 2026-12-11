@@ -1,0 +1,16 @@
+Play Protect: App scan recommended → Install without scanning
+packageSource: packageSource=3
+227ms launch
+9759ms onboarding shown
+23515ms notifications allowed
+48182ms Android: App was denied access
+118568ms restricted settings allowed (PIN)
+152976ms notification access on
+156523ms test notification sent
+160749ms FIRST CARD READY
+168186ms card screen
+188026ms wallet: authorize app
+201981ms wallet: sign
+212508ms WATCH CONFIRMED
+text="Watching. Devnet confirmed the note."
+text="headsup:watch:EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"

@@ -1,0 +1,10 @@
+Tokens seen (1)
+Test message · 12/11/2026, 7:44:11 PM · Card shown in 1.0 s
+Network requests (8)
+POST api.devnet.solana.com (getSignatureStatuses)
+POST api.devnet.solana.com (sendTransaction)
+POST /v1/watch/cosign?mint=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm
+POST /v1/watch/prepare?mint=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm&wallet=[devnet test wallet]
+POST api.devnet.solana.com (getLatestBlockhash)
+GET /v1/card?token=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm
+GET /v1/card?token=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm
