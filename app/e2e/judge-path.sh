@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Judge path (CP4 4.1): fresh install from a file → onboarding → restricted settings → first card → Watch.
+# Judge path: fresh install from a file → onboarding → restricted settings → first card → Watch → Activity.
 #
 # Taps are injected with adb so the timeline can be repeated; the APK itself is installed the way a judge
 # would, by opening it in the Downloads app (packageSource=3), never with `adb install`.
@@ -15,11 +15,18 @@ L=$2
 DEV=${3:-}
 PKG=com.headsup.seeker
 SNAP=$(mktemp)
+trap 'rm -f "$SNAP"' EXIT
 
-snap() { $A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; $A shell cat /sdcard/u.xml 2>/dev/null | tr '<' '\n' >"$SNAP"; }
-has() { snap; grep -q -- "$1" "$SNAP"; }
+snap() {
+  : >"$SNAP"
+  local result
+  result=$($A shell uiautomator dump /sdcard/u.xml 2>&1)
+  [[ "$result" == *"UI hierchary dumped to:"* ]] || return 1
+  $A shell cat /sdcard/u.xml 2>/dev/null | tr '<' '\n' >"$SNAP"
+}
+has() { snap && grep -q -- "$1" "$SNAP"; }
 tap() {
-  snap
+  snap || return 1
   local c
   c=$(grep -- "$1" "$SNAP" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p')
   [ -z "$c" ] && return 1
@@ -88,8 +95,10 @@ else
 fi
 waitfor 'text="Allow notifications"' 90 || exit 1
 t "onboarding shown"
-ftap 'text="Allow notifications"'; waitfor 'text="Allow"' 10; tap 'text="Allow"'
-waitfor 'Notifications allowed' 10; t "notifications allowed"
+ftap 'text="Allow notifications"' || exit 1
+waitfor 'text="Allow"' 20 && tap 'text="Allow"' || exit 1
+waitfor 'Notifications allowed' 20 || exit 1
+t "notifications allowed"
 ftap 'text="Turn on notification access"'; waitfor 'text="Allow notification access"' 10
 tap 'text="Allow notification access"'
 # Either Android's restricted-setting dialog or the access prompt follows; it can take a few seconds.
@@ -98,9 +107,13 @@ if has 'App was denied access'; then
   t "Android: App was denied access"
   tap 'text="OK"'; sleep 1; $A shell input keyevent BACK
   waitfor 'Notification access is off' 10
-  ftap 'Android says'; sleep 0.8; ftap 'text="Open app info"'; waitfor 'content-desc="More options"' 10
-  tap 'content-desc="More options"'; waitfor 'text="Allow restricted settings"' 5; tap 'text="Allow restricted settings"'
-  waitfor 'Verify it' 10; $A shell input text 1234; $A shell input keyevent 66; sleep 2
+  ftap 'Android says' || exit 1
+  sleep 0.8
+  ftap 'content-desc="Open app info"' || exit 1
+  waitfor 'content-desc="More options"' 20 && tap 'content-desc="More options"' || exit 1
+  waitfor 'text="Allow restricted settings"' 10 && tap 'text="Allow restricted settings"' || exit 1
+  waitfor 'Verify it' 20 || exit 1
+  $A shell input text 1234; $A shell input keyevent 66; sleep 2
   t "restricted settings allowed (PIN)"
   # Back lands on the expanded guide; its own "Turn on notification access" button is on screen there.
   # It can sit just below the screen edge (the dump still lists it, clipped), so scroll before tapping.
@@ -111,11 +124,33 @@ fi
 waitfor 'Read your notifications' 10; tap 'text="Allow"'; sleep 1; $A shell input keyevent BACK
 waitfor 'Notification access on' 10; t "notification access on"
 ftap 'text="Send test notification"'; t "test notification sent"
-waitfor 'Card ready' 20; t "FIRST CARD READY"
-ftap 'text="Open card"'; waitfor 'text="Watch"' 20; t "card screen"
+waitfor 'Card ready' 20 || exit 1
+t "FIRST CARD READY"
+$A shell cmd statusbar expand-notifications
+waitfor 'text="\$WIF · Liquidity' 15 || exit 1
+tap 'text="\$WIF · Liquidity' || exit 1
+waitfor 'text="Watch"' 20 || exit 1
+t "card opened from notification"
 ftap 'text="Watch"'; waitfor 'Connect wallet and sign' 10; tap 'text="Connect wallet and sign"'
 waitfor 'text="AUTHORIZE"' 25; t "wallet: authorize app"; tap 'text="AUTHORIZE"'
 waitfor 'SIGN TRANSACTION' 25; t "wallet: sign"; tap 'text="AUTHORIZE"'
-waitfor 'Watching\. ' 60 && t "WATCH CONFIRMED"
+waitfor 'Watching\. Devnet confirmed the note\.' 60 || exit 1
+t "WATCH CONFIRMED"
 snap; grep -oE 'text="(Watching\.[^"]*|headsup:watch:[^"]*)"' "$SNAP" | tee -a "$L"
-rm -f "$SNAP"
+ftap 'resource-id="watch-close"' || exit 1
+$A shell input keyevent BACK
+for _ in $(seq 1 3); do
+  if has 'resource-id="nav-activity"'; then break; fi
+  if has 'resource-id="onboarding"'; then
+    ftap 'resource-id="onboarding-done"' || exit 1
+    break
+  fi
+  $A shell input keyevent BACK
+  sleep 1
+done
+ftap 'resource-id="nav-activity"' || exit 1
+waitfor 'Network requests ([1-9]' 20 || exit 1
+if ! has 'text="POST api.devnet.solana.com (sendTransaction)"'; then down; fi
+waitfor 'text="POST api.devnet.solana.com (sendTransaction)"' 20 || exit 1
+t "ACTIVITY VERIFIED"
+snap; grep -oE 'text="(Tokens seen|Network requests|Test message|POST api\.devnet|POST /v1/watch)[^"]*"' "$SNAP" | tee -a "$L"
