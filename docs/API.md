@@ -152,6 +152,13 @@ type ExitQuote = {
 | Use | Request | Fields used | Cache |
 |---|---|---|---|
 | Token facts | `GET /onchain/networks/solana/tokens/{mint}/info` | `attributes.symbol`, `name`, `mint_authority`, `freeze_authority`, `is_honeypot`, `holders.distribution_percentage.top_10` (holders data is **Beta**), `gt_score` | `card:<mint>` 1 h |
+
+**Verified against a live response (11 Dec 2026, WIF mint):**
+- `mint_authority`, `freeze_authority` and `is_honeypot` are **strings** (`"yes"`, `"no"`, `"unknown"`), not booleans. Map `"yes"` → `true`, `"no"` → `false`, anything else → `null`.
+- `symbol` can include a leading `$` (`"$WIF"`). Strip it before display and before comparing candidates.
+- `holders.distribution_percentage.top_10` is a **string** (`"44.9141"`). Parse it as a float.
+- `gt_score` is a float (`78.07…`).
+- `holders.count` is available too. Typical latency is about 1.2 s cold.
 | Liquidity, age, change | `GET /onchain/networks/solana/tokens/{mint}/pools` | `data[].attributes.address`, `reserve_in_usd`, `pool_created_at`, `price_change_percentage.h24`, `base_token_price_usd`, `volume_usd.h24`; `relationships.dex.data.id` | same |
 | Ticker candidates | `GET /onchain/search/pools?query={TICKER}&network=solana&include=base_token` | `data[].attributes.reserve_in_usd`, `pool_created_at`; `relationships.base_token.data.id` (`solana_<mint>`); `included[].attributes.symbol`, `name` | `cands:<TICKER>` 1 h |
 | "You hold this" (P1) | `GET /onchain/wallets/{wallet}/balances?networks=solana` | `balances[]`: token address, `balance`, `value_usd` (null when unpriced) | `bal:<wallet>` 10 min |

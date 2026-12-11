@@ -171,7 +171,7 @@ Specified in [API.md](API.md).
 | Item | How to verify |
 |---|---|
 | Exact mainnet cluster helper in `@wallet-ui/react-native-kit` | Check the package exports |
-| Type of `is_honeypot` in token info (bool vs tri-state) | CoinGecko MCP or a live response; render "unknown" if missing |
+| Type of `is_honeypot` in token info (bool vs tri-state) | **Resolved 11 Dec:** tri-state string `"yes"/"no"/"unknown"`, same for the mint and freeze authorities (see API.md §CoinGecko) |
 | `adb shell cmd notification post` flags on the emulator image | `adb shell cmd notification help` |
 | Restricted settings behaviour for `adb install` vs a browser-downloaded APK on the emulator's Android version | Test both on the emulator; document in the README |
 | Search pools response shape for `base_token` relationship | Live call with the Analyst key |

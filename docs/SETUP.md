@@ -2,10 +2,23 @@
 
 Windows 11 is the primary dev machine. The commands use Git Bash unless they're marked PowerShell.
 
-**Current machine state (checked 11 Dec 2026):**
-- Installed: Node 24.16, npm, git, Java 27.
-- **Missing:** Android SDK, Android Studio, emulator, `adb`.
-- Java 27 doesn't matter: Android Studio bundles JDK 17 for Gradle, and Gradle uses it automatically.
+**This machine (installed 11 Dec 2026, without Android Studio):** everything large lives on **D:** to save space on C:.
+
+| Item | Location / version |
+|---|---|
+| JDK 17 (portable Temurin; the system Java 27 is too new for Gradle) | `D:\dev\jdk\jdk-17.0.21.1+2` → `JAVA_HOME` |
+| Android SDK (cmdline-tools 17093898, platform-tools 37.0.3, emulator, platforms/android-36, build-tools 36.0.0, system image android-35 google_apis_playstore x86_64) | `D:\Android\Sdk` → `ANDROID_HOME`, `ANDROID_SDK_ROOT` |
+| AVDs | `D:\Android\avd` → `ANDROID_AVD_HOME` |
+| Gradle cache | `D:\gradle` → `GRADLE_USER_HOME` |
+| Fake Wallet v2.2.1 (`fakewallet-v1-debug.apk`) | `D:\dev\wallets\` |
+| Emulator acceleration | WHPX installed and usable (`emulator -accel-check`) |
+
+User PATH includes the JDK `bin`, `platform-tools`, `emulator` and `cmdline-tools\latest\bin`. Open a **new** terminal (or restart VS Code) to pick these up.
+
+**SDK manager notes:**
+- `sdkmanager` now forwards to the new `android` CLI (`android sdk ...`).
+- When calling it through `cmd`, write package names with `/` (`platforms/android-36`): `cmd` splits arguments on `;`.
+- Large downloads can drop with "closed". If they do, fetch the zip with `curl -C -` and unzip it into place.
 
 ## 0. Official hackathon steps (from the Long Tail page)
 
@@ -46,11 +59,13 @@ Windows 11 is the primary dev machine. The commands use Git Bash unless they're 
 **Fake Wallet** is used by the template's e2e tests and recommended by the hackathon:
 
 ```bash
-# Download fakewallet-v1-debug.apk from https://github.com/solana-mobile/mobile-wallet-adapter/releases (v2.1.1 or later)
-adb install -r fakewallet-v1-debug.apk
+# fakewallet-v1-debug.apk from https://github.com/solana-mobile/mobile-wallet-adapter/releases (v2.2.1 used here)
+adb install -r D:/dev/wallets/fakewallet-v1-debug.apk
 ```
 
-**Mock MWA Wallet** is recommended by the Solana Mobile docs. It simulates Seed Vault with a bottom-sheet approval and needs a PIN lock screen. Install it from https://github.com/solana-mobile/mock-mwa-wallet.
+The template ships an end-to-end script that drives every MWA flow against Fake Wallet: `cd app && npm run e2e` (see `app/e2e/README.md`). Use it as CP0's wallet check.
+
+**Mock MWA Wallet** is recommended by the Solana Mobile docs. It simulates Seed Vault with a bottom-sheet approval and needs a PIN lock screen. https://github.com/solana-mobile/mock-mwa-wallet has **no prebuilt APK**: build it from source (`./gradlew assembleDebug`) if you need it. Fake Wallet is enough for the judge path.
 
 > Keep only **one** wallet enabled during automated tests. With two, Android shows a chooser and the MWA association can time out. To disable one temporarily: `adb shell pm disable-user --user 0 <package>`.
 

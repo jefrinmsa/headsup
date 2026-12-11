@@ -76,7 +76,8 @@ flowchart LR
 | 0.2 | Emulator ready | `adb devices`; PIN set (`adb shell locksettings get-disabled` → false) | Device listed; lock screen on |
 | 0.3 | Template runs | `cd app && npm run android` | Template app opens on the emulator |
 | 0.4 | **Wallet connect** | Template account screen → Connect → Fake Wallet approves | Address shown |
-| 0.5 | **Wallet sign** | Template "sign transaction" (memo) on devnet | Signature shown; visible on the devnet explorer |
+| 0.5 | **Wallet sign** | Template "Sign message" and "Sign transaction" with Fake Wallet | Signature shown for each |
+| 0.5b | **Wallet e2e** | `cd app && npm run e2e` (Metro running, only Fake Wallet installed) | All flows pass, including decline, internal-error and unsupported-cluster |
 | 0.6 | CoinGecko key | `curl -s ".../onchain/networks/solana/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm/info" -H "x-cg-pro-api-key: $KEY"` | 200 with `mint_authority`, `freeze_authority` fields |
 | 0.7 | Worker runs | `cd worker && npx wrangler dev` → `curl localhost:8787` | Responds |
 | 0.8 | Emulator → host | In the template app or via `adb shell`, reach `http://10.0.2.2:8787` | Responds |
@@ -206,6 +207,10 @@ flowchart LR
 - **Send test notification** (native `postTestNotification`, MessagingStyle, extra `headsup_test=true`) (FR-A3).
 - **Watch:**
   - Memo `headsup:watch:<mint>` via `@solana-program/memo` + `useSeekerWallet().sendTransactions` on devnet.
+  - **Fee problem:** Fake Wallet's account starts with 0 SOL, so a sent memo fails without devnet SOL. Pick one:
+    - **(recommended)** The Worker pays the fee. It holds a devnet fee-payer key, builds the memo transaction with itself as fee payer, and the wallet signs as the memo signer with `signTransactions`. The Worker then co-signs and sends. This works for judges with no airdrop. The key is devnet-only and a Worker secret.
+    - A "Get devnet SOL" button (`requestAirdrop`, with a link to faucet.solana.com when rate-limited). Simpler, but public devnet airdrops are often rate-limited.
+  - Record the choice as an ADR in DECISIONS.md.
   - Explorer link (`?cluster=devnet`).
   - Watchlist in AsyncStorage (FR-A5).
 - **Activity:** mentions + network log + Clear data (FR-A6).
