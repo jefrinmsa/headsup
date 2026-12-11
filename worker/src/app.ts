@@ -6,6 +6,8 @@ import { cgGet, cgPaths, type FetchFn } from './coingecko';
 import type { AnyCard, Candidates, Card, ErrorCard, Unknown } from './types';
 import { isPublicKey, parseCardQuery } from './validate';
 import { cosignWatch, isBlockhash, prepareWatch } from './watch';
+import { holding, tokenDetails } from './holder';
+import { executeExit, exitQuote } from './jupiter';
 
 export const VERSION = '0.2.0';
 const CARD_TTL_S = 3600;
@@ -31,7 +33,21 @@ function hasBody(req: Request): boolean {
 
 export async function handle(req: Request, env: Env, deps: Deps): Promise<Response> {
 	const url = new URL(req.url);
+	const ip = req.headers.get('CF-Connecting-IP');
+	const limit = (env as Env & { REQUEST_LIMIT?: RateLimit }).REQUEST_LIMIT;
+	if (ip && limit && !(await limit.limit({ key: ip })).success) {
+		return new Response(JSON.stringify({ error: 'rate_limited', retry_after_s: 60 }), {
+			status: 429, headers: { 'content-type': 'application/json', 'retry-after': '60' },
+		});
+	}
 	if (url.pathname.startsWith('/v1/watch/')) return handleWatch(req, url, env, deps);
+	if (url.pathname === '/v1/execute') {
+		if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+		const body = await readJson(req, ['signedTransaction', 'requestId', 'lastValidBlockHeight']);
+		if (url.search || !body) return json({ error: 'invalid_body' }, 400);
+		const result = await executeExit(body, env.JUP_API_KEY, deps.fetch);
+		return json(result.body, result.status);
+	}
 	if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
 	if (hasBody(req)) return json({ error: 'body_not_allowed' }, 400);
 
@@ -43,8 +59,23 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
 	if (url.pathname === '/v1/card') {
 		const q = parseCardQuery(url.searchParams);
 		if (!q.ok) return json({ error: q.error }, 400);
-		const card = q.kind === 'mint' ? await mintCard(q.token, env, deps) : await tickerCard(q.token, env, deps);
+		if (q.kind === 'ticker') return json(await tickerCard(q.token, env, deps));
+		const [card, held] = await Promise.all([
+			mintCard(q.token, env, deps),
+			q.wallet ? holding(env, deps.fetch, q.wallet, q.token) : undefined,
+		]);
+		if (card.type === 'card' && held) return json({ ...card, held });
 		return json(card);
+	}
+	if (url.pathname === '/v1/quote/exit') {
+		const result = await exitQuote(url.searchParams, env.JUP_API_KEY, deps.fetch);
+		return json(result.body, result.status);
+	}
+	const details = /^\/v1\/token\/([^/]+)\/details$/.exec(url.pathname);
+	if (details) {
+		if (url.search || !isPublicKey(details[1])) return json({ error: 'invalid_token' }, 400);
+		const result = await tokenDetails(env, deps.fetch, details[1], deps.now());
+		return result ? json(result) : json({ error: 'details_unavailable' }, 502);
 	}
 
 	return json({ error: 'not_found' }, 404);
@@ -72,7 +103,8 @@ async function readJson(req: Request, keys: string[]): Promise<Record<string, st
 	}
 	if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
 	const got = Object.keys(body);
-	if (got.length !== keys.length || !keys.every((k) => typeof (body as Record<string, unknown>)[k] === 'string')) return null;
+	const values = body as Record<string, unknown>;
+	if (got.length !== keys.length || !keys.every((k) => typeof values[k] === 'string')) return null;
 	return body as Record<string, string>;
 }
 

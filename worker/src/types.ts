@@ -18,6 +18,8 @@ export type CardFacts = {
 	top_pool: { address: string; dex: string | null } | null;
 };
 
+export type Held = { amount: number; amount_raw: string; decimals: number; value_usd: number | null };
+
 export type Card = {
 	type: 'card';
 	token: string;
@@ -25,7 +27,7 @@ export type Card = {
 	name: string | null;
 	facts: CardFacts;
 	lines: string[];
-	held?: { amount: number; value_usd: number | null };
+	held?: Held;
 	attribution: Attribution;
 	fetched_at: string;
 	cache: 'hit' | 'miss';

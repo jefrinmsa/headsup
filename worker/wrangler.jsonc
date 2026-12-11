@@ -5,6 +5,9 @@
 	"observability": {
 		"enabled": true,
 	},
+	"ratelimits": [
+		{ "name": "REQUEST_LIMIT", "namespace_id": "106", "simple": { "limit": 60, "period": 60 } },
+	],
 	// Card / candidates / balances cache (see docs/API.md)
 	"kv_namespaces": [
 		{
