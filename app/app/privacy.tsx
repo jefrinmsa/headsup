@@ -45,7 +45,8 @@ export default function PrivacyScreen() {
         </Section>
         <Section title="What is never done">
           <P>
-            Heads Up has no accounts, ads or analytics. Your wallet keeps your private keys and asks before signing a swap.
+            Heads Up has no accounts, ads or analytics. Your wallet keeps your private keys and asks before signing a
+            swap.
           </P>
         </Section>
       </ScrollView>
