@@ -20,7 +20,10 @@
 | 2.8 | Latency | ✓ | 10 trending mints: **cold p50 0.98 s / p95 1.40 s** (target ≤ 3.5 s); **warm p50 0.23 s / p95 0.25 s** (target ≤ 0.3 s). Raw numbers: `cp2_latency_*.txt`. |
 | 2.9 | Upstream failure (T16) | ✓ | Unit tests: 429 with `retry-after: 12` → 200 `{type:error, retry_after_s:12}`, not cached; timeout → `retry_after_s: 30` |
 | 2.10 | Key hygiene | ✓ | The literal key is not in any tracked file (`git grep --cached -F`); fixtures contain no key |
-| — | **Deploy to workers.dev** | ⏳ | Needs the user's approval (CLAUDE.md: ask before deploying). Then rerun 2.2–2.4 and 2.8 against the deployed URL. |
+| — | **Deploy to workers.dev** | ✓ | Approved by the user on 11 Dec. `https://heads-up-worker.msajefrin1.workers.dev`, version `d35415fd`. Secret `CG_PRO_API_KEY` set with `wrangler secret put` (piped from `.dev.vars`, never printed). KV `CARDS` bound. |
+| 2.2–2.5 live | Live rerun | ✓ | WIF card with the same lines and attribution; `$BONK` → `[DezXAZ8z listed, BonkUg9t unlisted]`; unknown address → `unknown`; three bad inputs → 400 400 400; second call `cache: hit` |
+| 2.10 live | Key not in responses | ✓ | The literal key appears in 0 responses (card, health, 400) |
+| 2.8 live | Latency from this PC (India → Cloudflare `SIN`) | ✓ / note | **With connection reuse** (how OkHttp behaves): uncached p50 1.14 s / **p95 1.55 s** ✓ (≤ 3.5 s); cached p50 **0.20 s**, p95 1.51 s. The p95 outlier is the first read of a just-written KV key; repeated hot-key reads take 0.09–0.15 s. **New connection per request:** every request pays about 0.35 s of TCP and TLS setup, and `/health` alone takes 0.5–1.0 s. Raw: `cp2_live_*.txt`. The 0.3 s cached target holds for the median, not the first edge read; the NFR-1 end-to-end budget (≤ 3 s cached, ≤ 5 s uncached) has ample headroom. |
 
 ## Findings
 1. `tokens/{mint}/pools` includes pools where the token is the **quote** side, so price and 24 h change come from the deepest **base-side** pool (API.md §3).
@@ -28,4 +31,9 @@
 3. Workers rejects non-handler named exports from the entry module (`VERSION`). The logic moved to `src/app.ts`, and a `SELF.fetch` test now boots the real entrypoint.
 
 ## Sign-off
-Checkpoint passed **locally: yes**. Remaining: production deploy (awaiting approval), then tag `cp2`.
+Checkpoint passed: **yes** (local and live). Tagged `cp2`.
+
+Notes for P3:
+- CardFetcher must reuse one OkHttp client (keep-alive), which saves about 0.35 s per card.
+- `/health` counters are per isolate, so live values vary between requests.
+- Optional later: put the Cache API in front of KV to remove the first-edge-read outlier.

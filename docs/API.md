@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Version | 1.0 (11 Dec 2026) |
-| Base URL (prod) | `https://headsup-worker.<account>.workers.dev` |
+| Base URL (prod) | `https://heads-up-worker.msajefrin1.workers.dev` |
 | Base URL (dev) | `http://localhost:8787`, which is `http://10.0.2.2:8787` from the emulator |
 | Auth | None (public, read-only, rate-limited). All secrets stay in the Worker. |
 
