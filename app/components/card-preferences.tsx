@@ -51,6 +51,7 @@ export function CardPreferencesProvider({ children }: PropsWithChildren) {
   }, [enabled, wallet])
 
   async function setEnabled(value: boolean) {
+    if (enabled === value) return
     if (!value && Platform.OS === 'android') {
       // Queue opt-out after any already-running config write. No new card request can start meanwhile.
       pending.current = pending.current
