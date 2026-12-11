@@ -6,14 +6,14 @@ Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 
 | # | Requirement (Seeker Mobile Apps track) | How Heads Up meets it | Done |
 |---|---|---|---|
-| 1 | Native Android app built from the official template (`npx solana-mobile@latest create`); no PWAs or wrapped web apps | `expo-kit-minimal` + Kotlin Expo module | ☐ |
-| 2 | Mobile Wallet Adapter connect + sign that judges can run (Fake Wallet / Mock MWA on an emulator) | Connect; Watch signs a devnet memo | ☐ |
-| 3 | CoinGecko API is core | Every card comes from CoinGecko onchain endpoints | ☐ |
-| 4 | No CoinGecko key in the APK | Worker secret; T11 grep | ☐ |
-| 5 | Deployed (devnet or mainnet) | Devnet memo (Watch); mainnet Exit (P1) | ☐ |
-| 6 | APK published as a GitHub release | `v1.0.0` + SHA-256 | ☐ |
-| 7 | Public repo with README sections: setup, `.env.example`, **How Coingecko API is used**, **How Solana Mobile is used**, screenshots | README.md | ☐ |
-| 8 | "Data by CoinGecko API" credit on every screen showing data | Attribution component + card subtext | ☐ |
+| 1 | Native Android app built from the official template (`npx solana-mobile@latest create`); no PWAs or wrapped web apps | `expo-kit-minimal` + Kotlin Expo module | ✓ |
+| 2 | Mobile Wallet Adapter connect + sign that judges can run (Fake Wallet / Mock MWA on an emulator) | Watch signs a [confirmed devnet memo](checkpoints/CP5.md) | ✓ |
+| 3 | CoinGecko API is core | Every card comes from CoinGecko onchain endpoints | ✓ |
+| 4 | No CoinGecko key in the APK | Worker secret and [APK scan](checkpoints/CP5.md) | ✓ |
+| 5 | Deployed (devnet or mainnet) | Sponsored devnet memo (Watch) | ✓ |
+| 6 | APK published as a GitHub release | [`v1.0.0-rc` and SHA-256](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0-rc) | ✓ |
+| 7 | Public repo with README sections: setup, `.env.example`, **How Coingecko API is used**, **How Solana Mobile is used**, screenshots | [README](../README.md) | ✓ |
+| 8 | "Data by CoinGecko API" credit on every screen showing data | Attribution component + card subtext | ✓ |
 | 9 | Demo video ≤ 3 minutes | Script below | ☐ |
 | 10 | Submitted on Superteam Earn before the deadline | Links: repo, release, video | ☐ |
 | 11 | (Encouraged) Build in public on X, tagging `@solanamobile`, `@coingecko_api`, `@superteam` | 2–3 progress posts | ☐ |

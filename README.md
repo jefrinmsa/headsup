@@ -44,7 +44,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-<version>.apk` from [Releases](../../releases). Either run `adb install heads-up-<version>.apk`, or open the APK in the emulator's Files/Downloads app.
+1. **Install.** Download `heads-up-1.0.0-rc.apk` and its SHA-256 checksum from the [release candidate](../../releases/tag/v1.0.0-rc). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
@@ -52,12 +52,12 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
    3. **Choose chat apps.** The defaults are fine; Messages is on.
    4. **Connect a wallet** (optional now; Watch will ask anyway).
    5. **Try it: Send test notification.** A message from "Alpha Calls (test)" mentions a real token (WIF). About a second later the **Heads Up card** appears under it, with no tap from you.
-3. **Tap the card**, then **Watch**. Approve in the wallet (authorize, then sign). Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
+3. **Tap the card**, then **Watch**. In Fake Wallet, check that the cluster is **devnet**, then authorize and sign the test memo. Fake Wallet may show an app-identity verification warning for this sideloaded candidate. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
 4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
 To try a `$TICKER`, send a message such as `$BONK` from another app you switched on: you get "2 tokens called $BONK" and choose one yourself.
 
-We timed this path from a fresh install at **2 min 4 s to the first card** and **2 min 42 s to a confirmed Watch**, including the restricted-settings detour ([CP4](docs/checkpoints/CP4.md)).
+The first signed-release run reached the first card in **2 min 41 s** and confirmed Watch in **3 min 33 s**, including Android's restricted-settings prompts. The timings include automated UI inspection between taps. See the [release verification](docs/checkpoints/CP5.md).
 
 ---
 
