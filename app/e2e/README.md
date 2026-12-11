@@ -87,3 +87,27 @@ Two windows close faster than you would expect, and both look like unrelated fai
 
 This is why the tests are a script rather than a person clicking, and why each approve sequence runs
 without pausing in the middle.
+
+## Judge path (`judge-path.sh`)
+
+Times the path a judge takes, from a fresh install to a confirmed Watch (CP4 4.1):
+
+```bash
+ADB=adb e2e/judge-path.sh <apk> timeline.txt [--dev-client]
+```
+
+It uninstalls Heads Up, clears Fake Wallet, and installs the APK the way a judge would: by opening it
+in the Downloads app, not with `adb install` (`packageSource=3`). It then goes through onboarding, the
+restricted-settings guide, a test notification, the card and Watch, writing a timestamp for each step.
+Pass `--dev-client` for a debug build, which loads JS from Metro. Taps are injected, so the times
+include the script's own polling.
+
+## TalkBack (`tools/`)
+
+Injected `adb shell input` swipes don't reach TalkBack's gesture detector, and with TalkBack on,
+`uiautomator events` unbinds it. What works:
+
+- `node e2e/tools/emuswipe.js 250 1950 800 1950 120` sends a fast swipe through the emulator console as
+  touchscreen hardware input, which TalkBack treats as a finger (swipe right = next item).
+- `node e2e/tools/tbdiff.js baseline.png dir/` compares screenshots taken after each swipe against
+  one taken with TalkBack off and prints the box TalkBack outlined, i.e. what it is reading.
