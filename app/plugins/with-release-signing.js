@@ -33,7 +33,8 @@ function patch(src) {
   src = src.replace(debugBlock, `$1${SIGNING_CONFIG}`)
   // 2. Use it in the release build type (the template signs release with the debug key).
   const releaseUse = /(release \{\s*(?:\/\/[^\n]*\n\s*)*)signingConfig signingConfigs\.debug/
-  if (!releaseUse.test(src)) throw new Error('with-release-signing: release signingConfig not found in app/build.gradle')
+  if (!releaseUse.test(src))
+    throw new Error('with-release-signing: release signingConfig not found in app/build.gradle')
   return src.replace(releaseUse, `$1${RELEASE_SIGNING}`)
 }
 
