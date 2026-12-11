@@ -56,6 +56,8 @@ type HeadsUpListenerNative = {
   getNetworkLog(limit: number): Promise<NetworkLogEntry[]>
   fetchCard(token: string): Promise<RawCardResponse>
   dismissCard(token: string): void
+  postTestNotification(): Promise<boolean>
+  logRequest(method: 'GET' | 'POST', path: string, query: string, status: number): Promise<void>
   clearData(): Promise<void>
   addListener(event: 'onMention', listener: (m: Mention) => void): EventSubscription
   addListener(event: 'onCard', listener: (c: CardEvent) => void): EventSubscription
@@ -75,6 +77,11 @@ export const HeadsUpListener = {
   getNetworkLog: (limit = 50) => native.getNetworkLog(limit),
   fetchCard: (token: string) => native.fetchCard(token),
   dismissCard: (token: string) => native.dismissCard(token),
+  /** Posts the sample chat message (WIF mint). false = notifications are blocked, nothing posted. */
+  postTestNotification: () => native.postTestNotification(),
+  /** Adds a JS-side request to the on-device network log (Activity). Paths and addresses only. */
+  logRequest: (method: 'GET' | 'POST', path: string, query: string, status: number) =>
+    native.logRequest(method, path, query, status),
   clearData: () => native.clearData(),
   onMention: (cb: (m: Mention) => void): EventSubscription => native.addListener('onMention', cb),
   onCard: (cb: (c: CardEvent) => void): EventSubscription => native.addListener('onCard', cb),

@@ -38,7 +38,14 @@ snap() {
 hasg()      { grep -q -- "$1" "$SNAP"; }
 in_wallet() { $ADB shell dumpsys activity activities 2>/dev/null \
                 | grep -oE 'topResumedActivity=[^}]*' | grep -q "$FW/"; }
-app_front() { $ADB shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2; }
+# The template wallet panels live on the debug-only Developer screen since P4 (Home is the product UI).
+# Bring the app forward; open headsup://dev only when that screen is not already showing, so a pending
+# flow keeps rendering into the screen that started it.
+app_front() {
+  $ADB shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2
+  snap; hasg 'text="Worker: ' && return 0
+  $ADB shell am start -a android.intent.action.VIEW -d "headsup://dev" "$APP" >/dev/null 2>&1; sleep 3
+}
 
 rn_err()    { grep -oE 'text="[^"]*(Uncaught|Unhandled)[^"]*"' "$SNAP" | head -1; }
 rn_err_id() { grep -oE 'Uncaught \(in promise, id: [0-9]+' "$SNAP" | grep -oE '[0-9]+$' | tail -1; }

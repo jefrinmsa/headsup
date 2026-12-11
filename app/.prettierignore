@@ -8,3 +8,7 @@
 pnpm-lock.yaml
 .agents
 agent
+# Vendored agent skills, Gradle output, and live-recorded Worker fixtures (kept byte-exact)
+.claude
+modules/*/android/build
+modules/*/android/src/test/resources

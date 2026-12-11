@@ -6,3 +6,7 @@ CG_PRO_API_KEY=
 
 # Optional Jupiter API key (x-api-key). Keyless works at 0.5 requests/second.
 JUP_API_KEY=
+
+# Watch sponsor (ADR-008): DEVNET-ONLY fee payer, base58 of the 64-byte secret key. Fund at faucet.solana.com.
+# Production: npx wrangler secret put DEVNET_FEE_PAYER_KEY
+DEVNET_FEE_PAYER_KEY=

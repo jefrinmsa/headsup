@@ -126,6 +126,21 @@ class HeadsUpListenerModule : Module() {
       NotificationManagerCompat.from(context).cancel(CardNotifier.notificationId(token))
     }
 
+    /**
+     * FR-A6: JS-side requests (Watch: Worker POSTs and devnet RPC calls) go in the same network log.
+     * Bounded and plain: the caller passes only paths, token/wallet addresses and RPC method names.
+     */
+    AsyncFunction("logRequest") { method: String, path: String, query: String, status: Int ->
+      if (method != "GET" && method != "POST") return@AsyncFunction
+      if (path.length > 200 || query.length > 300 || path.any { it.isISOControl() } || query.any { it.isISOControl() }) return@AsyncFunction
+      MentionStore.get(context).logRequest(System.currentTimeMillis(), method, path, query, status)
+    }
+
+    /** FR-A3: false when notifications are blocked (nothing was posted). */
+    AsyncFunction("postTestNotification") {
+      TestNotifier.post(context)
+    }
+
     AsyncFunction("clearData") {
       MentionStore.get(context).clear()
       Prefs.clear(context)

@@ -4,13 +4,15 @@
 import { buildCandidates, buildCard, unknownCard, type CgInfo, type CgPools, type CgSearch } from './card';
 import { cgGet, cgPaths, type FetchFn } from './coingecko';
 import type { AnyCard, Candidates, Card, ErrorCard, Unknown } from './types';
-import { parseCardQuery } from './validate';
+import { isPublicKey, parseCardQuery } from './validate';
+import { cosignWatch, isBlockhash, prepareWatch } from './watch';
 
 export const VERSION = '0.2.0';
 const CARD_TTL_S = 3600;
 const DEFAULT_RETRY_S = 30;
 
 export type Deps = { fetch: FetchFn; now: () => number };
+const MAX_POST_BYTES = 4096;
 
 /** Per-isolate counters for /health (reset when the isolate is recycled). */
 export const stats = { cacheHits: 0, cacheMisses: 0, cgOk: null as boolean | null };
@@ -29,6 +31,7 @@ function hasBody(req: Request): boolean {
 
 export async function handle(req: Request, env: Env, deps: Deps): Promise<Response> {
 	const url = new URL(req.url);
+	if (url.pathname.startsWith('/v1/watch/')) return handleWatch(req, url, env, deps);
 	if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
 	if (hasBody(req)) return json({ error: 'body_not_allowed' }, 400);
 
@@ -44,6 +47,53 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
 		return json(card);
 	}
 
+	return json({ error: 'not_found' }, 404);
+}
+
+/** Reads a small JSON object body with exactly the given string keys; anything else is null. */
+async function readJson(req: Request, keys: string[]): Promise<Record<string, string> | null> {
+	const type = req.headers.get('content-type') ?? '';
+	if (!type.toLowerCase().startsWith('application/json')) return null;
+	const len = Number(req.headers.get('content-length') ?? NaN);
+	if (Number.isFinite(len) && len > MAX_POST_BYTES) return null;
+	let text: string;
+	try {
+		const buf = await req.arrayBuffer();
+		if (buf.byteLength > MAX_POST_BYTES) return null;
+		text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(buf);
+	} catch {
+		return null;
+	}
+	let body: unknown;
+	try {
+		body = JSON.parse(text);
+	} catch {
+		return null;
+	}
+	if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+	const got = Object.keys(body);
+	if (got.length !== keys.length || !keys.every((k) => typeof (body as Record<string, unknown>)[k] === 'string')) return null;
+	return body as Record<string, string>;
+}
+
+async function handleWatch(req: Request, url: URL, env: Env, deps: Deps): Promise<Response> {
+	if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+	if ([...url.searchParams.keys()].length > 0) return json({ error: 'unknown_param' }, 400);
+	if (url.pathname === '/v1/watch/prepare') {
+		const b = await readJson(req, ['mint', 'wallet', 'blockhash']);
+		if (!b) return json({ error: 'invalid_body' }, 400);
+		if (!isPublicKey(b.mint)) return json({ error: 'invalid_mint' }, 400);
+		if (!isPublicKey(b.wallet)) return json({ error: 'invalid_wallet' }, 400);
+		if (!isBlockhash(b.blockhash)) return json({ error: 'invalid_blockhash' }, 400);
+		const r = await prepareWatch(env, b.mint, b.wallet, b.blockhash);
+		return r.ok ? json(r.value) : json({ error: r.error, message: r.message }, r.status);
+	}
+	if (url.pathname === '/v1/watch/cosign') {
+		const b = await readJson(req, ['transaction']);
+		if (!b) return json({ error: 'invalid_body' }, 400);
+		const r = await cosignWatch(env, b.transaction, deps.now());
+		return r.ok ? json(r.value) : json({ error: r.error, message: r.message }, r.status);
+	}
 	return json({ error: 'not_found' }, 404);
 }
 

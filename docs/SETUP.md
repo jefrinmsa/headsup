@@ -132,9 +132,14 @@ cd worker
 npx wrangler login
 npx wrangler kv namespace create CARDS          # paste the id into wrangler.toml
 cp .dev.vars.example .dev.vars                  # put CG_PRO_API_KEY here (gitignored)
+# Watch sponsor (ADR-008): a devnet-only keypair, base58 of the 64-byte secret, in .dev.vars as DEVNET_FEE_PAYER_KEY.
+# Fund its address once at https://faucet.solana.com (devnet). Never reuse a mainnet key.
 npx wrangler dev                                # http://localhost:8787
+node scripts/watch-e2e.mjs                      # prepare → sign (throwaway wallet) → cosign → simulate on devnet
+node scripts/watch-e2e.mjs --send               # also submits and prints the explorer link (needs a funded sponsor)
 # production
 npx wrangler secret put CG_PRO_API_KEY
+npx wrangler secret put DEVNET_FEE_PAYER_KEY
 npx wrangler deploy
 ```
 
@@ -226,3 +231,8 @@ dk` and `D:\hu` as exclusions in the antivirus (your decision; not changed by us
 | Telegram notifications have no text | Telegram → Settings → Notifications → turn on message previews |
 | Gradle JDK errors | Android Studio → Settings → Build Tools → Gradle → Gradle JDK = embedded JDK 17 |
 | Metro can't connect | `adb reverse tcp:8081 tcp:8081` |
+| Watch says "Couldn't reach the network", Activity shows `api.devnet.solana.com … no response`, cards from `10.0.2.2` still work | The emulator's DNS forwarding stalled (logcat: `DnsResolver … ETIMEDOUT`; host DNS fine). Restart the emulator with `-dns-server 8.8.8.8,1.1.1.1`. Seen 11 Dec. |
+| `am start` → "unable to resolve Intent" right after an emulator boot | The device is still locked (credential storage not unlocked): wake it, swipe up, enter the PIN (`adb shell input text 1234; adb shell input keyevent 66`). |
+| e2e: "cannot reach a disconnected baseline" | Load the bundle first (`am start … headsup://expo-development-client/?url=…localhost%3A8081`): after a reinstall, the dev client opens its launcher instead. Since P4 the suite drives the debug-only Developer screen (`headsup://dev`). |
+| "Allow notification access" shows "Controlled by Restricted Setting" / "App was denied access" | The APK was installed from a file (browser, Files). App info → ⋮ → Allow restricted settings → screen lock, then switch access on. The in-app guide shows the same steps. `adb install` doesn't trigger this. |
+| Watch: "Watch isn't available right now" | The Worker has no `DEVNET_FEE_PAYER_KEY`, or the sponsor has no devnet SOL (devnet: "This account may not be used to pay transaction fees"). Fund the address at faucet.solana.com. |

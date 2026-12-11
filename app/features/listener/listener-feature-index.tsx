@@ -1,4 +1,4 @@
-// Temporary listener panel (P1–P3; replaced by the real Home in P4): status, permissions, recent cards.
+// Developer-screen listener panel (P1–P3 Home, moved to the debug-only Developer screen in P4): status, adb source switch, recent cards.
 // Shows only what the native side stores: token, source app, time, card status, latency. Never message text.
 import { router } from 'expo-router'
 import React, { useCallback, useEffect, useState } from 'react'

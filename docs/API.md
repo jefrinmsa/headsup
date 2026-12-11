@@ -23,6 +23,8 @@ Contents:
 |---|---|---|---|---|
 | GET | `/v1/card` | `token` (mint or `$TICKER`, required), `wallet` (optional, base58 32-byte) | `Card` \| `Candidates` \| `Unknown` \| `ErrorCard` | P0 |
 | GET | `/health` | none | `{ ok, cg_ok, cache_hits, cache_misses, version }` | P0 |
+| POST | `/v1/watch/prepare` | JSON `{ mint, wallet, blockhash }` (exactly these keys, ≤ 4 KB) | `{ transaction: base64 (unsigned v0 wire tx), fee_payer, memo }` | P0 (P4) |
+| POST | `/v1/watch/cosign` | JSON `{ transaction: base64 }` (wallet-signed tx from `prepare`) | `{ transaction: base64 (fully signed), mint }` | P0 (P4) |
 | GET | `/v1/token/:mint/details` | none | `Details` | P1 |
 | GET | `/v1/quote/exit` | `mint`, `amount` (raw integer, token base units), `taker` | `ExitQuote` | P1 |
 | POST | `/v1/execute` | `{ signedTransaction: base64, requestId: string }` | `{ status, signature, error? }` | P1 |
@@ -35,6 +37,7 @@ Contents:
 - `wallet`, `taker` and `mint`: mint rule.
 - `amount`: `^[0-9]{1,20}$`.
 - Query values are never logged in production. Logs hold the path, status and duration only.
+- `/v1/watch/*`: POST only (others → 405), `content-type: application/json`, no query parameters. `blockhash`: base58 of 32 bytes. The shape checks for `cosign` are listed in ADR-008. The Worker never sends to Solana: the app submits the co-signed transaction to devnet itself.
 
 ## 2. Response schemas
 
@@ -223,7 +226,8 @@ curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
 |---|---|---|
 | 200 | Success, including `unknown` and `error` card types (the app always gets a renderable card) | Card types above |
 | 400 | Validation failure | `{ "error": "invalid_token" \| "unknown_param" \| … }` |
-| 429 | Over 60 requests/min per IP | `{ "error": "rate_limited", "retry_after_s": n }` |
+| 429 | Over 60 requests/min per IP; `/v1/watch/cosign`: over 10 per wallet per hour or 500 per day | `{ "error": "rate_limited", … }` |
+| 503 | `/v1/watch/*` without a usable `DEVNET_FEE_PAYER_KEY` | `{ "error": "sponsor_unavailable", "message" }` |
 | 502 | Upstream (Jupiter) failure on quote or execute | `{ "error": "upstream", "detail": "…" }` |
 
 - **CoinGecko failures** on `/v1/card` return 200 with `{ type: "error", message: "Couldn't load facts", retry_after_s }`, so a notification can still be shown.

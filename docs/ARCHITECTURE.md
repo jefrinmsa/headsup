@@ -70,11 +70,12 @@ flowchart LR
 | `CardModel` / `CardPipeline` | Parse Worker JSON into a card result, build notification text (pure, JVM-tested); run fetch → notify → record for one mention | `CardModel.kt`, `CardPipeline.kt` |
 | `MentionStore` | SQLite tables `mentions` and `network_log`; trim to 1,000 rows | `MentionStore.kt` |
 | `Prefs` | Allowlist, workerUrl, personalise and wallet, dedupe map | `Prefs.kt` |
-| `HeadsUpListenerModule` | Expo module: JS API (status, settings intents, chat apps, config, test notification, history) and events | `HeadsUpListenerModule.kt`, `src/index.ts` |
-| Expo app | Onboarding, Home, card details, Activity, Settings; Watch and Exit flows | `app/app/*`, `app/features/*` |
+| `HeadsUpListenerModule` | Expo module: JS API (status, settings intents, chat apps, config, test notification, history, `logRequest` for JS-side requests) and events | `HeadsUpListenerModule.kt`, `TestNotifier.kt`, `src/index.ts` |
+| Expo app | Onboarding, Home, card details, Activity, Settings, Privacy; Watch (P4) and Exit (P6) flows; debug-only Developer screen keeps the template wallet panels for e2e | `app/app/*`, `app/components/*`, `app/hooks/*` |
+| `lib/watch.ts` / `lib/storage.ts` | Watch flow (devnet blockhash → prepare → wallet → cosign → submit → confirm) with plain-words errors; watch list, onboarding and settings in AsyncStorage | `app/lib/watch.ts`, `app/lib/storage.ts`, `app/components/watch-sheet.tsx` |
 | `lib/worker.ts` | Parse and validate for the card screen; fetches through the native `fetchCard` (ADR-009) | `app/lib/worker.ts`, `app/lib/worker-transport.ts` |
-| `seeker-wallet-provider` | Template provider: `connect`, `disconnect`, `sendTransactions(instructions)`; **we add** `signTransactions(bytes[])` | `app/components/seeker-wallet-provider.tsx` |
-| Worker | Validate input; build cards from CoinGecko; cache in KV; Jupiter proxy; health | `worker/src/*` |
+| `seeker-wallet-provider` | Template provider: `connect`, `disconnect`, `sendTransactions(instructions)`; **we added** `signTransaction(bytes)` (sign without sending, for the sponsored Watch memo) | `app/components/seeker-wallet-provider.tsx` |
+| Worker | Validate input; build cards from CoinGecko; cache in KV; build and co-sign the sponsored Watch memo (ADR-008); Jupiter proxy; health | `worker/src/*` (`watch.ts`) |
 
 ## 3. Key flows
 
@@ -197,7 +198,7 @@ flowchart TD
 | Piece | Where | Notes |
 |---|---|---|
 | APK | GitHub Releases | Release build signed with our keystore; SHA-256 checksum published |
-| Worker | Cloudflare Workers (`headsup-worker`) | Secrets: `CG_PRO_API_KEY`, optional `JUP_API_KEY`. KV binding `CARDS`. |
+| Worker | Cloudflare Workers (`headsup-worker`) | Secrets: `CG_PRO_API_KEY`, optional `JUP_API_KEY`, `DEVNET_FEE_PAYER_KEY` (devnet only). KV binding `CARDS` (cards, Watch rate-limit counters). |
 | Dev Worker | `wrangler dev` on :8787 | The emulator reaches it at `http://10.0.2.2:8787` (debug cleartext allowed) |
 | Chain | Devnet (Watch); mainnet (Exit, P1) | Memo program; Jupiter is mainnet only |
 
@@ -209,6 +210,7 @@ flowchart TD
 | Malicious notification text (crafted strings) | Only regex matches are used. No links are opened. Tokens are URL-encoded. The Worker validates the format. |
 | Key extraction from the APK | No keys in the APK; CI grep step (T11) |
 | Worker abuse (credit drain) | Strict parameter validation, KV cache, per-IP rate limit |
+| Sponsor key abuse (devnet fee drain) | Co-signs only the exact memo shape; 10 per wallet per hour, 500 per day; devnet-only key with little SOL (ADR-008) |
 | Wrong token facts shown (ticker collision) | Candidates only, never auto-pick; the mint prefix is always shown |
 | User reads a clean card as "safe" | No verdict language; liquidity and age are always shown; "Facts, not advice" footer on Details |
 | Phishing via deep link | Deep-link params are validated with the same token regex. Actions always require explicit approval in the wallet. |

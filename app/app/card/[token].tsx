@@ -2,29 +2,35 @@
 // Shows facts, never verdicts. "Data by CoinGecko API" on every state that shows data.
 import { useQuery } from '@tanstack/react-query'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
-import React, { useEffect } from 'react'
-import {
-  ActivityIndicator,
-  Button,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, Button, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { appStyles } from '@/constants/app-styles'
 import { age, pct, usd } from '@/lib/format'
-import { ATTRIBUTION, type Card, type Candidates, fetchCard, normaliseToken, type WorkerResult } from '@/lib/worker'
+import { Attribution } from '@/components/attribution'
+import { Btn } from '@/components/ui'
+import { WatchSheet } from '@/components/watch-sheet'
+import { getWatchlist, type WatchEntry } from '@/lib/storage'
+import { canWatch } from '@/lib/watch'
+import { type Card, type Candidates, fetchCard, normaliseToken, type WorkerResult } from '@/lib/worker'
 import { nativeTransport } from '@/lib/worker-transport'
 import { ellipsify } from '@/utils/ellipsify'
 import { HeadsUpListener } from '@/modules/headsup-listener'
 
 export default function CardScreen() {
-  const params = useLocalSearchParams<{ token?: string }>()
+  const params = useLocalSearchParams<{ token?: string; action?: string }>()
   const token = normaliseToken(params.token)
+  const [watchOpen, setWatchOpen] = useState(false)
+  const [watching, setWatching] = useState<WatchEntry | null>(null)
+  const autoOpened = useRef(false)
+
+  const loadWatching = useCallback(() => {
+    if (token === null) return
+    getWatchlist()
+      .then((l) => setWatching(l.find((e) => e.mint === token) ?? null))
+      .catch(() => undefined)
+  }, [token])
+  useEffect(loadWatching, [loadWatching])
 
   // FR-C5: the card notification goes away however the screen was opened (body tap, action button, Home).
   useEffect(() => {
@@ -38,6 +44,16 @@ export default function CardScreen() {
     staleTime: 60_000,
     retry: false,
   })
+
+  // The notification's Watch action (headsup://card/<mint>?action=watch) opens the Watch sheet once the facts are in.
+  // The wallet still asks before anything is signed.
+  const card = query.data?.type === 'card' ? query.data : null
+  useEffect(() => {
+    if (params.action === 'watch' && card && canWatch(card.token) && !autoOpened.current) {
+      autoOpened.current = true
+      setWatchOpen(true)
+    }
+  }, [params.action, card])
 
   const title = token === null ? 'Invalid token' : token.startsWith('$') ? token : ellipsify(token, 4)
 
@@ -57,17 +73,41 @@ export default function CardScreen() {
             result={query.data ?? { type: 'error', token, message: "Couldn't load facts", retryAfterS: null }}
             onRetry={() => query.refetch()}
             retrying={query.isFetching}
+            watching={watching}
+            onWatch={() => setWatchOpen(true)}
           />
         )}
       </ScrollView>
+      {card && canWatch(card.token) ? (
+        <WatchSheet
+          visible={watchOpen}
+          onClose={() => setWatchOpen(false)}
+          mint={card.token}
+          symbol={card.symbol}
+          name={card.name}
+          onWatched={loadWatching}
+        />
+      ) : null}
     </SafeAreaView>
   )
 }
 
-function Result({ result, onRetry, retrying }: { result: WorkerResult; onRetry: () => void; retrying: boolean }) {
+function Result({
+  result,
+  onRetry,
+  retrying,
+  watching,
+  onWatch,
+}: {
+  result: WorkerResult
+  onRetry: () => void
+  retrying: boolean
+  watching: WatchEntry | null
+  onWatch: () => void
+}) {
   switch (result.type) {
     case 'card':
-      return <CardView card={result} />
+      return <CardView card={result} watching={watching} onWatch={onWatch} />
     case 'candidates':
       return <CandidatesView data={result} />
     case 'unknown':
@@ -107,7 +147,7 @@ function Invalid() {
 
 const yesNo = (v: boolean | null) => (v === null ? 'Unknown' : v ? 'Yes' : 'No')
 
-function CardView({ card }: { card: Card }) {
+function CardView({ card, watching, onWatch }: { card: Card; watching: WatchEntry | null; onWatch: () => void }) {
   const f = card.facts
   const rows: [string, string][] = [
     ['Liquidity', f.liquidity_usd === null ? 'Unknown' : usd(f.liquidity_usd)],
@@ -125,7 +165,7 @@ function CardView({ card }: { card: Card }) {
   ]
   return (
     <View style={appStyles.stack} testID="card-facts">
-      <Text style={appStyles.title}>
+      <Text style={appStyles.title} accessibilityRole="header">
         {card.symbol ? `$${card.symbol}` : ellipsify(card.token, 6)}
         {card.name ? <Text style={styles.muted}> · {card.name}</Text> : null}
       </Text>
@@ -146,13 +186,29 @@ function CardView({ card }: { card: Card }) {
       </View>
       <View style={appStyles.card}>
         {rows.map(([k, v]) => (
-          <View key={k} style={styles.row}>
+          <View key={k} style={styles.row} accessible accessibilityLabel={`${k}: ${v}`}>
             <Text style={styles.muted}>{k}</Text>
             <Text>{v}</Text>
           </View>
         ))}
       </View>
       <Attribution />
+      {canWatch(card.token) ? (
+        <View style={{ gap: 4 }}>
+          {watching ? (
+            <Text style={appStyles.textSuccess} testID="card-watching">
+              Watching since {new Date(watching.at).toLocaleString()}
+            </Text>
+          ) : null}
+          <Btn
+            testID="card-watch"
+            kind={watching ? 'secondary' : 'primary'}
+            title={watching ? 'Watch again' : 'Watch'}
+            onPress={onWatch}
+            hint="Saves this token to your watch list with a note signed by your wallet on Solana devnet"
+          />
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -189,16 +245,7 @@ function CandidatesView({ data }: { data: Candidates }) {
   )
 }
 
-function Attribution() {
-  return (
-    <Pressable onPress={() => Linking.openURL(ATTRIBUTION.url)} testID="attribution">
-      <Text style={styles.attribution}>{ATTRIBUTION.text}</Text>
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
-  attribution: { color: '#555', fontSize: 12, paddingVertical: 8, textDecorationLine: 'underline' },
   candidate: { gap: 2, padding: 8 },
   center: { alignItems: 'center', gap: 8, paddingVertical: 32 },
   line: { paddingVertical: 2 },

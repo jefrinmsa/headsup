@@ -12,6 +12,6 @@
 			"id": "1b2d86e3dc554e9f85a4a0812e5e723e",
 		},
 	],
-	// Secrets (never in this file): CG_PRO_API_KEY, JUP_API_KEY
+	// Secrets (never in this file): CG_PRO_API_KEY, JUP_API_KEY, DEVNET_FEE_PAYER_KEY (devnet only, ADR-008)
 	// local: worker/.dev.vars   production: npx wrangler secret put <NAME>
 }

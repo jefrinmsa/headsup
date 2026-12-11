@@ -116,9 +116,30 @@ JS only configures the native side, reads history, and handles screens and walle
 - The judge path doesn't depend on Telegram.
 - The real-chat proof is the T12 video shot.
 
+## ADR-008: The Worker pays the devnet fee for Watch; the app talks to Solana
+
+**Status:** accepted (P4, 11 Dec 2026).
+
+**Context:**
+- Watch (ADR-005) signs a devnet memo. Fake Wallet's account has 0 SOL, and the public devnet RPC faucet is closed (`requestAirdrop` → 410, CP0), so a judge's wallet can't pay the fee.
+- The public devnet RPC answers **403 "Your IP or provider is blocked"** to any request that carries the `CF-Worker` header, so a Cloudflare Worker can't send to devnet itself (verified 11 Dec 2026 with curl, with and without that header).
+
+**Decision:**
+- The Worker holds a devnet-only fee-payer key (secret `DEVNET_FEE_PAYER_KEY`, base58 64-byte; address `9dyywXoUhFYGcqbVgxSBTnYdWPiUeGWvLnUoTZ9Rjdmm`), funded once from faucet.solana.com.
+- Flow: the app reads a blockhash from devnet → `POST /v1/watch/prepare {mint, wallet, blockhash}` (the Worker builds a v0 tx: fee payer = Worker, one memo instruction `headsup:watch:<mint>` with the wallet as its only signer) → the wallet signs with `signTransactions` → `POST /v1/watch/cosign {transaction}` → the app submits to devnet and polls for confirmation.
+- `cosign` signs only that exact shape: v0, no lookup tables, accounts exactly [fee payer, wallet, memo program], header 2 signers / 1 read-only signer / 1 read-only non-signer, one instruction to the memo program whose only account is the wallet, data `headsup:watch:<valid mint>`, a valid wallet signature over the message, and an empty fee-payer slot. Anything else → 400 without signing.
+- Limits: 10 per wallet per hour, 500 per day overall (KV counters). The worst case is 500 × 10,000 lamports = 0.005 devnet SOL a day.
+- The Worker makes no network calls for Watch.
+
+**Consequences:**
+- Watch works with a 0-SOL wallet. The wallet signs a memo only, so no funds move.
+- The sponsor key can be misused only to post more `headsup:watch:<mint>` memos, within the limits.
+- If the sponsor runs out of devnet SOL, the app says "Watch isn't available right now" (devnet's error: "This account may not be used to pay transaction fees").
+- The app's devnet calls appear in Activity next to the Worker calls (`logRequest`).
+
 ## ADR-009: The card screen fetches through the native CardFetcher
 
-**Status:** accepted (P3, 11 Dec). ADR-008 stays reserved for the P4 devnet fee payer.
+**Status:** accepted (P3, 11 Dec).
 
 **Context:**
 - The listener fetches cards natively (ADR-001). The card screen (`card/[token]`) also needs the Worker.
