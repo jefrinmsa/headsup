@@ -81,6 +81,8 @@ export function WatchSheet({
       setPhase({ kind: 'done', result })
       onWatched?.()
     } catch (e) {
+      // Debug builds only: the error's code/name (never transaction bytes or addresses), so 'unexpected' can be traced.
+      if (__DEV__) console.warn('watch failed', (e as { code?: string })?.code ?? (e as Error)?.message)
       setPhase({ kind: 'failed', message: e instanceof WatchError ? e.message : WATCH_MESSAGES.unexpected })
     }
   }

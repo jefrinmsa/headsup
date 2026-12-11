@@ -122,7 +122,9 @@ export function SeekerWalletProvider({
         return signed
       },
       async signTransaction(transaction) {
-        connected()
+        // No connected() check here: Watch calls this right after connect(), from a closure made before the
+        // new account reached React state, so `account` would still read undefined (found in CP4 4.1).
+        // Seeker Connect checks its own session and throws a coded error if there is none.
         const [signed] = await (await seeker()).signTransactions([transaction])
         return signed
       },
