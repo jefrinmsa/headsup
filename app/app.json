@@ -36,6 +36,8 @@
       "expo-font",
       "expo-router",
       "./plugins/with-debug-network-security",
+      "./plugins/with-release-signing",
+      "./plugins/with-compressed-native-libs",
       [
         "expo-splash-screen",
         {
