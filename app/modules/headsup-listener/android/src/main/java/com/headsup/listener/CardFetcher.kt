@@ -6,6 +6,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * FR-C1/C2: GET {workerUrl}/v1/card?token=<token>[&wallet=<address>].
@@ -41,6 +42,31 @@ internal object CardFetcher {
       .addQueryParameter("token", token)
       .apply { if (wallet != null && TokenRule.isMint(wallet)) addQueryParameter("wallet", wallet) }
       .build()
+  }
+
+  /** {workerUrl}/health, or null if the base URL is not acceptable. Carries no token and no wallet. */
+  fun healthUrl(baseUrl: String): HttpUrl? =
+    baseUrl.trim().trimEnd('/').toHttpUrlOrNull()?.newBuilder()?.addPathSegments("health")?.build()
+
+  private val warmedFor = AtomicReference<String?>(null)
+
+  /**
+   * Opens the connection to the Worker before the first card needs it: DNS, TCP and TLS on a fresh
+   * install took up to ~17 s on the emulator (CP5), all charged to the first card. One logged GET /health
+   * per process and Worker URL; the pooled connection is then reused by the first card. Blocking: call
+   * it off the main thread.
+   */
+  fun warmUp(store: MentionStore, baseUrl: String) {
+    val url = healthUrl(baseUrl) ?: return
+    val key = url.toString()
+    if (warmedFor.getAndSet(key) == key) return
+    val request = Request.Builder().url(url).get().build()
+    val status = try {
+      client.newCall(request).execute().use { it.code }
+    } catch (e: IOException) {
+      NO_RESPONSE
+    }
+    store.logRequest(System.currentTimeMillis(), "GET", url.encodedPath, "", status)
   }
 
   fun fetch(store: MentionStore, baseUrl: String, token: String, wallet: String?): Response {

@@ -84,6 +84,8 @@ export default function ActivityScreen() {
         <Section title={`Network requests (${log.length})`} testID="activity-network">
           <Text style={ui.muted}>
             Card lookups go to the Heads Up server ({hostOf(AppConfig.workerUrl)}). Watch also talks to Solana devnet.
+            GET /health, sent when the app opens, only opens the connection early so the first card is fast; it carries
+            no data.
           </Text>
           {log.length === 0 ? (
             <Text style={ui.muted}>None.</Text>

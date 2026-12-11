@@ -94,6 +94,9 @@ class HeadsUpListenerModule : Module() {
 
     AsyncFunction("setConfig") { workerUrl: String, wallet: String?, personalise: Boolean ->
       Prefs.setConfig(context, workerUrl, wallet, personalise)
+      // The app calls this on start: warm the Worker connection so the first card doesn't pay for it.
+      val ctx = context
+      Thread({ CardFetcher.warmUp(MentionStore.get(ctx), CardPipeline.workerUrl(ctx)) }, "HeadsUpWarmUp").start()
     }
 
     AsyncFunction("getMentions") { limit: Int ->
