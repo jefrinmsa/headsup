@@ -50,7 +50,7 @@ describe('parseCard (T22)', () => {
     const r = parseCard('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', ok('card_risky_held.json'))
     if (r.type !== 'card') throw new Error(r.type)
     expect(r.facts.freeze_authority).toBe(true)
-    expect(r.held).toEqual({ amount: 1200, value_usd: 42.5 })
+    expect(r.held).toEqual({ amount: 1200, amount_raw: '1200000', decimals: 3, value_usd: 42.5 })
     expect(r.lines[0]).toBe('Issuer can freeze tokens')
   })
 

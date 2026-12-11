@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Attribution } from '@/components/attribution'
 import { Btn, Section, ui } from '@/components/ui'
 import { AppConfig } from '@/constants/app-config'
+import { useCardPreferences } from '@/components/card-preferences'
 import { cardStatusLabel, sourceLabel } from '@/hooks/use-listener-state'
 import { clearLocalData } from '@/lib/storage'
 import { type ChatApp, HeadsUpListener, type Mention, type NetworkLogEntry } from '@/modules/headsup-listener'
 
 export default function ActivityScreen() {
+  const { setEnabled } = useCardPreferences()
   const [mentions, setMentions] = useState<Mention[]>([])
   const [log, setLog] = useState<NetworkLogEntry[]>([])
   const [apps, setApps] = useState<ChatApp[]>([])
@@ -46,7 +48,7 @@ export default function ActivityScreen() {
           onPress: async () => {
             await HeadsUpListener.clearData()
             await clearLocalData()
-            await HeadsUpListener.setConfig({ workerUrl: AppConfig.workerUrl, personalise: false })
+            await setEnabled(false)
             setCleared(true)
             await load()
           },

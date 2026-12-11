@@ -1,27 +1,21 @@
 // Settings (P4): chat apps, permissions, wallet, personalise switch (stored now, used from P6), privacy.
 import Constants from 'expo-constants'
-import { router, useFocusEffect } from 'expo-router'
-import React, { useCallback, useState } from 'react'
+import { router } from 'expo-router'
+import React from 'react'
 import { ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Attribution } from '@/components/attribution'
 import { AccessStep, AppsPicker, NotificationsStep, WalletStep } from '@/components/setup-steps'
 import { Btn, Section, ui } from '@/components/ui'
 import { useListenerState } from '@/hooks/use-listener-state'
-import { getPersonalise, setOnboarded, setPersonalise } from '@/lib/storage'
+import { setOnboarded } from '@/lib/storage'
+import { useCardPreferences } from '@/components/card-preferences'
+import { useNetwork } from '@/features/network/use-network'
 
 export default function SettingsScreen() {
   const state = useListenerState(1)
-  const [personalise, setP] = useState(false)
-
-  useFocusEffect(
-    useCallback(() => {
-      getPersonalise()
-        .then(setP)
-        .catch(() => undefined)
-    }, []),
-  )
-
+  const { enabled, setEnabled } = useCardPreferences()
+  const { chain, networks, setSelectedNetwork } = useNetwork()
   return (
     <SafeAreaView style={ui.screen} edges={['bottom', 'left', 'right']}>
       <ScrollView contentContainerStyle={ui.scroll} testID="settings">
@@ -36,24 +30,34 @@ export default function SettingsScreen() {
 
         <Section title="Wallet">
           <WalletStep />
+          <Text style={ui.body}>Network: {chain === 'solana:mainnet' ? 'Solana Mainnet' : chain}</Text>
+          {networks
+            .filter((network) => ['solana:mainnet', 'solana:devnet'].includes(network.id) && network.id !== chain)
+            .map((network) => (
+              <Btn
+                key={network.id}
+                kind="secondary"
+                title={'Switch to ' + network.label}
+                onPress={() => setSelectedNetwork(network)}
+              />
+            ))}
         </Section>
 
         <Section title="Holdings on cards">
           <View style={ui.row}>
             <Text style={[ui.body, { flex: 1 }]}>Show what I hold</Text>
             <Switch
-              value={personalise}
+              value={enabled}
               onValueChange={(v) => {
-                setP(v)
-                setPersonalise(v).catch(() => undefined)
+                void setEnabled(v).catch(() => undefined)
               }}
               accessibilityLabel="Show what I hold on cards"
               testID="personalise"
             />
           </View>
           <Text style={ui.muted}>
-            Coming in a later version. When it arrives, cards will show your balance of the token, which means sending
-            your wallet address with each lookup. Off by default.
+            Shows mainnet holdings on cards. When enabled and connected, mint lookups share your public wallet address
+            with the Heads Up server and CoinGecko. Off by default.
           </Text>
         </Section>
 

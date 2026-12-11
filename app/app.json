@@ -19,6 +19,7 @@
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
+      "versionCode": 2,
       "package": "com.headsup.seeker"
     },
     "web": {

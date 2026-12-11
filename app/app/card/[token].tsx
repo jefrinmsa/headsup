@@ -9,6 +9,11 @@ import { appStyles } from '@/constants/app-styles'
 import { age, pct, usd } from '@/lib/format'
 import { Attribution } from '@/components/attribution'
 import { Btn } from '@/components/ui'
+import { useCardPreferences } from '@/components/card-preferences'
+import { ExitSheet } from '@/components/exit-sheet'
+import { TokenDetails } from '@/components/token-details'
+import { decimalAmount, USDC } from '@/lib/exit'
+import { useNetwork } from '@/features/network/use-network'
 import { WatchSheet } from '@/components/watch-sheet'
 import { getWatchlist, type WatchEntry } from '@/lib/storage'
 import { canWatch } from '@/lib/watch'
@@ -20,6 +25,10 @@ import { HeadsUpListener } from '@/modules/headsup-listener'
 export default function CardScreen() {
   const params = useLocalSearchParams<{ token?: string; action?: string }>()
   const token = normaliseToken(params.token)
+  const { wallet, ready } = useCardPreferences()
+  const { chain } = useNetwork()
+  const [exitOpen, setExitOpen] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [watchOpen, setWatchOpen] = useState(false)
   const [watching, setWatching] = useState<WatchEntry | null>(null)
   const autoOpened = useRef(false)
@@ -38,22 +47,28 @@ export default function CardScreen() {
   }, [token])
 
   const query = useQuery<WorkerResult>({
-    queryKey: ['card', token],
+    queryKey: ['card', token, wallet],
     queryFn: () => fetchCard(token as string, nativeTransport),
-    enabled: token !== null, // T18: an invalid link sends no request
+    enabled: token !== null && ready, // T18: an invalid link sends no request
     staleTime: 60_000,
     retry: false,
   })
 
   // The notification's Watch action (headsup://card/<mint>?action=watch) opens the Watch sheet once the facts are in.
   // The wallet still asks before anything is signed.
-  const card = query.data?.type === 'card' ? query.data : null
+  const card = ready && query.data?.type === 'card' ? query.data : null
   useEffect(() => {
-    if (params.action === 'watch' && card && canWatch(card.token) && !autoOpened.current) {
+    if (params.action === 'exit' && card && !autoOpened.current) {
+      autoOpened.current = true
+      setExitOpen(true)
+    }
+  }, [params.action, card])
+  useEffect(() => {
+    if (params.action === 'watch' && chain === 'solana:devnet' && card && canWatch(card.token) && !autoOpened.current) {
       autoOpened.current = true
       setWatchOpen(true)
     }
-  }, [params.action, card])
+  }, [params.action, card, chain])
 
   const title = token === null ? 'Invalid token' : token.startsWith('$') ? token : ellipsify(token, 4)
 
@@ -63,7 +78,7 @@ export default function CardScreen() {
       <ScrollView contentContainerStyle={[appStyles.stack, styles.pad]}>
         {token === null ? (
           <Invalid />
-        ) : query.isPending ? (
+        ) : query.isPending || !ready ? (
           <View style={styles.center} testID="card-loading">
             <ActivityIndicator />
             <Text>Loading facts…</Text>
@@ -75,10 +90,41 @@ export default function CardScreen() {
             retrying={query.isFetching}
             watching={watching}
             onWatch={() => setWatchOpen(true)}
+            watchAvailable={chain === 'solana:devnet'}
           />
         )}
+        {card ? (
+          <>
+            {card.held ? (
+              <Text testID="card-held">
+                You hold {decimalAmount(card.held.amount_raw, card.held.decimals)} {card.symbol ?? 'tokens'}
+                {card.held.value_usd !== null ? ' · ' + usd(card.held.value_usd) : ''}
+              </Text>
+            ) : null}
+            <Btn
+              kind="secondary"
+              title={detailsOpen ? 'Hide details' : 'Details'}
+              testID="token-details-toggle"
+              onPress={() => setDetailsOpen(!detailsOpen)}
+            />
+            {detailsOpen ? <TokenDetails mint={card.token} /> : null}
+            {card.token !== USDC ? (
+              <Btn kind="secondary" title="Exit to USDC" testID="card-exit" onPress={() => setExitOpen(true)} />
+            ) : null}
+          </>
+        ) : null}
       </ScrollView>
-      {card && canWatch(card.token) ? (
+      {card && exitOpen ? (
+        <ExitSheet
+          key={card.token + ':' + (wallet ?? '')}
+          card={card}
+          close={() => setExitOpen(false)}
+          onSwapped={() => {
+            void query.refetch()
+          }}
+        />
+      ) : null}
+      {card && chain === 'solana:devnet' && canWatch(card.token) ? (
         <WatchSheet
           visible={watchOpen}
           onClose={() => setWatchOpen(false)}
@@ -98,16 +144,18 @@ function Result({
   retrying,
   watching,
   onWatch,
+  watchAvailable,
 }: {
   result: WorkerResult
   onRetry: () => void
   retrying: boolean
   watching: WatchEntry | null
   onWatch: () => void
+  watchAvailable: boolean
 }) {
   switch (result.type) {
     case 'card':
-      return <CardView card={result} watching={watching} onWatch={onWatch} />
+      return <CardView card={result} watching={watching} onWatch={onWatch} watchAvailable={watchAvailable} />
     case 'candidates':
       return <CandidatesView data={result} />
     case 'unknown':
@@ -147,7 +195,17 @@ function Invalid() {
 
 const yesNo = (v: boolean | null) => (v === null ? 'Unknown' : v ? 'Yes' : 'No')
 
-function CardView({ card, watching, onWatch }: { card: Card; watching: WatchEntry | null; onWatch: () => void }) {
+function CardView({
+  card,
+  watching,
+  onWatch,
+  watchAvailable,
+}: {
+  card: Card
+  watching: WatchEntry | null
+  onWatch: () => void
+  watchAvailable: boolean
+}) {
   const f = card.facts
   const rows: [string, string][] = [
     ['Liquidity', f.liquidity_usd === null ? 'Unknown' : usd(f.liquidity_usd)],
@@ -193,7 +251,7 @@ function CardView({ card, watching, onWatch }: { card: Card; watching: WatchEntr
         ))}
       </View>
       <Attribution />
-      {canWatch(card.token) ? (
+      {watchAvailable && canWatch(card.token) ? (
         <View style={{ gap: 4 }}>
           {watching ? (
             <Text style={appStyles.textSuccess} testID="card-watching">

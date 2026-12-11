@@ -1,3 +1,4 @@
+import { CardPreferencesProvider } from '@/components/card-preferences'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PropsWithChildren } from 'react'
 import { NetworkProvider } from '@/features/network/network-provider'
@@ -12,7 +13,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         networks={AppConfig.networks}
         render={({ selectedNetwork }) => (
           <SeekerWalletProvider cluster={selectedNetwork} identity={AppConfig.identity}>
-            {children}
+            <CardPreferencesProvider>{children}</CardPreferencesProvider>
           </SeekerWalletProvider>
         )}
       />

@@ -88,6 +88,13 @@ export default function HomeScreen() {
           <TestNotificationButton state={state} />
         </Section>
 
+        {state.status?.hiddenPreviewApps.length ? (
+          <Text style={ui.muted}>
+            Check notification previews in {state.status.hiddenPreviewApps.join(', ')}. Several recent alerts contained
+            no message text.
+          </Text>
+        ) : null}
+
         <Section title="Recent tokens" testID="mention-list">
           {state.mentions.length === 0 ? (
             <Text style={ui.muted}>No tokens seen yet. They show up here as soon as one is mentioned.</Text>

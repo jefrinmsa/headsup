@@ -34,10 +34,18 @@ export default function PrivacyScreen() {
             count per wallet address for up to 2 hours to limit abuse, and sends the note to Solana devnet. Notes on
             devnet are public, like everything on a blockchain.
           </P>
+          <P>
+            Show what I hold is off by default. When you turn it on and connect a wallet, mint lookups send your public
+            address to the Heads Up server and CoinGecko. The server caches wallet balances for up to 10 minutes.
+          </P>
+          <P>
+            Exit sends the mint, amount and public address to Jupiter through the Heads Up server. If you approve the
+            swap in your wallet, Jupiter receives the signed transaction and can settle it on Solana Mainnet.
+          </P>
         </Section>
         <Section title="What is never done">
           <P>
-            No accounts, no ads, no analytics, and your data is never shared for money. Heads Up never moves your funds.
+            Heads Up has no accounts, ads or analytics. Your wallet keeps your private keys and asks before signing a swap.
           </P>
         </Section>
       </ScrollView>

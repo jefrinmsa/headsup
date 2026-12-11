@@ -24,7 +24,7 @@ export type Card = {
   name: string | null
   facts: CardFacts
   lines: string[]
-  held?: { amount: number; value_usd: number | null }
+  held?: { amount: number; value_usd: number | null; amount_raw: string; decimals: number }
   fetchedAt: string | null
 }
 
@@ -94,6 +94,9 @@ export function parseCard(token: string, raw: RawResponse): WorkerResult {
     case 'card': {
       const f = (typeof o.facts === 'object' && o.facts !== null ? o.facts : {}) as Record<string, unknown>
       const held = typeof o.held === 'object' && o.held !== null ? (o.held as Record<string, unknown>) : null
+      const amount = num(held?.amount)
+      const raw = str(held?.amount_raw)
+      const decimals = num(held?.decimals)
       const honeypot = f.honeypot === 'yes' || f.honeypot === 'no' ? f.honeypot : 'unknown'
       return {
         type: 'card',
@@ -112,7 +115,16 @@ export function parseCard(token: string, raw: RawResponse): WorkerResult {
           pools_count: num(f.pools_count) ?? 0,
         },
         lines: Array.isArray(o.lines) ? o.lines.filter((l): l is string => typeof l === 'string').slice(0, 5) : [],
-        ...(held ? { held: { amount: num(held.amount) ?? 0, value_usd: num(held.value_usd) } } : {}),
+        ...(amount !== null &&
+        amount > 0 &&
+        raw &&
+        /^[1-9]\d{0,19}$/.test(raw) &&
+        decimals !== null &&
+        Number.isInteger(decimals) &&
+        decimals >= 0 &&
+        decimals <= 255
+          ? { held: { amount, amount_raw: raw, decimals, value_usd: num(held?.value_usd) } }
+          : {}),
         fetchedAt: str(o.fetched_at),
       }
     }
