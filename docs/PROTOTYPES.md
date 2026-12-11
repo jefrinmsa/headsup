@@ -207,10 +207,13 @@ flowchart LR
 - **Send test notification** (native `postTestNotification`, MessagingStyle, extra `headsup_test=true`) (FR-A3).
 - **Watch:**
   - Memo `headsup:watch:<mint>` via `@solana-program/memo` + `useSeekerWallet().sendTransactions` on devnet.
-  - **Fee problem:** Fake Wallet's account starts with 0 SOL, so a sent memo fails without devnet SOL. Pick one:
-    - **(recommended)** The Worker pays the fee. It holds a devnet fee-payer key, builds the memo transaction with itself as fee payer, and the wallet signs as the memo signer with `signTransactions`. The Worker then co-signs and sends. This works for judges with no airdrop. The key is devnet-only and a Worker secret.
-    - A "Get devnet SOL" button (`requestAirdrop`, with a link to faucet.solana.com when rate-limited). Simpler, but public devnet airdrops are often rate-limited.
-  - Record the choice as an ADR in DECISIONS.md.
+  - **Fee:** Fake Wallet's account starts with 0 SOL, and the public devnet RPC faucet is **closed** (`requestAirdrop` returns 410, verified at CP0). So **the Worker pays the fee**:
+    - It holds a devnet fee-payer key, builds the memo transaction with itself as fee payer, and the wallet signs as the memo signer with `signTransactions`.
+    - The Worker then co-signs and sends. This works for judges with no airdrop.
+    - The key is devnet-only and a Worker secret (`DEVNET_FEE_PAYER_KEY`).
+    - Fund the fee payer once via faucet.solana.com.
+    - The Worker sponsors only memo transactions that match `headsup:watch:<mint>`, rate-limited.
+  - Record it as ADR-008 in DECISIONS.md.
   - Explorer link (`?cluster=devnet`).
   - Watchlist in AsyncStorage (FR-A5).
 - **Activity:** mentions + network log + Clear data (FR-A6).
