@@ -1,0 +1,15 @@
+256ms launch
+9954ms onboarding shown
+22494ms notifications allowed
+36705ms Android: App was denied access
+86947ms restricted settings allowed (PIN)
+100014ms TIMEOUT waiting for Notification access is off
+124689ms notification access on
+144924ms test notification sent
+148992ms FIRST CARD READY
+156004ms card screen
+171425ms wallet: authorize app
+181634ms wallet: sign
+192027ms WATCH CONFIRMED
+"Watching. Devnet confirmed the note."
+"headsup:watch:EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
