@@ -108,11 +108,17 @@ Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key l
 
 ---
 
+## Prototype 6 features
+
+- **Holdings.** Connect a wallet and enable **Show what I hold** in Settings. Mint cards can show the detected token's mainnet amount and USD value. The setting is off initially.
+- **Details.** Open a token card and tap **Details** for hourly USD closes, up to three pools, and recent liquidity removals for supported venues.
+- **Exit.** Switch to **Solana Mainnet** in Settings, open a card for a held mint, enter an amount, and review the Jupiter quote. A swap requires a separate wallet approval. Devnet Watch remains the no-funds judge path.
+
 ## Privacy
 
 - Notifications are read **only from apps you switch on**. Banking and authenticator apps are never offered.
 - Detection runs **on the phone**. Message text is never logged, stored or sent.
-- Only the detected token string goes to the Worker. Watch also sends your public wallet address and the signed note.
+- Card lookups send the detected token string and include a public wallet address only with holdings enabled and a connected wallet. Watch and Exit use their own wallet approval flows.
 - **Activity** shows every request the app made, so you can check this yourself. **Clear data** deletes everything Heads Up stored.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md), also in the app under Settings → Privacy policy.

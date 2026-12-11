@@ -27,7 +27,7 @@ Contents:
 | POST | `/v1/watch/cosign` | JSON `{ transaction: base64 }` (wallet-signed tx from `prepare`) | `{ transaction: base64 (fully signed), mint }` | P0 (P4) |
 | GET | `/v1/token/:mint/details` | none | `Details` | P1 |
 | GET | `/v1/quote/exit` | `mint`, `amount` (raw integer, token base units), `taker` | `ExitQuote` | P1 |
-| POST | `/v1/execute` | `{ signedTransaction: base64, requestId: string }` | `{ status, signature, error? }` | P1 |
+| POST | `/v1/execute` | `{ signedTransaction: base64, requestId: string, lastValidBlockHeight: string }` | `{ signature, received } or { error, signature? }` | P1 |
 | POST | `/v1/devices` | `{ fcmToken, wallet? }` | `{ ok }` | P2 |
 | DELETE | `/v1/devices/:fcmToken` | none | `{ ok }` | P2 |
 
@@ -35,7 +35,7 @@ Contents:
 - Unknown query parameters cause **400**. GET requests with a body cause **400**.
 - `token`: matches the mint rule (base58, 32–44 characters, decodes to 32 bytes) or the ticker rule (`^\$[A-Za-z][A-Za-z0-9]{1,9}$`).
 - `wallet`, `taker` and `mint`: mint rule.
-- `amount`: `^[0-9]{1,20}$`.
+- `amount`: positive u64 in base units, encoded as a decimal string.
 - Query values are never logged in production. Logs hold the path, status and duration only.
 - `/v1/watch/*`: POST only (others → 405), `content-type: application/json`, no query parameters. `blockhash`: base58 of 32 bytes. The shape checks for `cosign` are listed in ADR-008. The Worker never sends to Solana: the app submits the co-signed transaction to devnet itself.
 
@@ -65,7 +65,7 @@ type Card = {
     top_pool: { address: string; dex: string | null } | null;
   };
   lines: string[];               // plain-language, warnings first (see §3)
-  held?: { amount: number; value_usd: number | null };   // only when wallet given and token held
+  held?: { amount: number; amount_raw: string; decimals: number; value_usd: number | null };   // only when wallet given and token held
   attribution: Attribution;
   fetched_at: string;            // ISO time of CoinGecko fetch (cache time)
   cache: "hit" | "miss";
@@ -84,16 +84,17 @@ type Unknown = { type: "unknown"; token: string; message: string; attribution: A
 
 type ErrorCard = { type: "error"; token: string; message: string; retry_after_s?: number };
 
-type Details = Card & {
-  pools: Array<{ address: string; dex: string | null; liquidity_usd: number | null; volume_24h_usd: number | null; created_at: string | null }>;
-  ohlcv_1h: Array<[ts: number, o: number, h: number, l: number, c: number, v: number]>;   // last 24
-  liquidity_events: "unavailable" | Array<{ kind: "add" | "remove"; usd: number | null; at: string; tx: string }>;
+type Details = {
+  type: "details"; mint: string; fetched_at: string; attribution: Attribution;
+  pools: Array<{ address: string; name: string | null; dex: string | null; liquidity_usd: number | null; side: "base" | "quote" }>;
+  candles: Array<{ at: number; close: number }> | null;  // hourly USD closes, timestamp in seconds
+  liquidity_events: "unavailable" | "error" | Array<{ usd: number | null; at: string; tx: string }>;
 };
 
 type ExitQuote = {
-  inAmount: string; outAmount: string; outUsd: number | null; priceImpactPct: number | null;
-  feeBps: number | null; requestId: string; transaction: string | null;   // base64; null when no route
-  router: string | null;
+  inputMint: string; taker: string; inAmount: string; outAmount: string; minimumOutAmount: string;
+  priceImpact: number | null; feeBps: number | null; solFeeLamports: number;
+  requestId: string; transaction: string; expireAt: string | null; lastValidBlockHeight: string | null;
 };
 ```
 
@@ -183,7 +184,7 @@ type ExitQuote = {
 - `holders.count` is available too. Typical latency is about 1.2 s cold.
 | Liquidity, age, change | `GET /onchain/networks/solana/tokens/{mint}/pools` | `data[].attributes.address`, `reserve_in_usd`, `pool_created_at`, `price_change_percentage.h24`, `base_token_price_usd`, `volume_usd.h24`; `relationships.dex.data.id` | same |
 | Ticker candidates | `GET /onchain/search/pools?query={TICKER}&network=solana&include=base_token` | `data[].attributes.reserve_in_usd`, `pool_created_at`; `relationships.base_token.data.id` (`solana_<mint>`); `included[].attributes.symbol`, `name` | `cands:<TICKER>` 1 h |
-| "You hold this" (P1) | `GET /onchain/wallets/{wallet}/balances?networks=solana` | `balances[]`: token address, `balance`, `value_usd` (null when unpriced) | `bal:<wallet>` 10 min |
+| "You hold this" (P1) | `GET /onchain/wallets/{wallet}/balances?networks=solana` | `data.attributes.balances[]`: `network`, `address`, `balance`, `balance_raw`, `decimals`, `value_usd` | `bal:<wallet>` 10 min |
 | Chart (P1) | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour?limit=24` | `ohlcv_list` | `ohlcv:<pool>` 10 min |
 | Liquidity removals (P1) | `GET /onchain/networks/solana/pools/{pool}/liquidity_events` | `kind`, amounts in USD, `tx_hash`, `block_timestamp` | `liq:<pool>` 5 min |
 | Pool fallback (P1) | `GET /onchain/networks/solana/pools/{addr}` | `relationships.base_token.data.id` | `card:<addr>` 1 h |
@@ -208,7 +209,7 @@ curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
 
 ## 5. Jupiter calls (P1, mainnet)
 
-**Base:** `https://api.jup.ag/swap/v2`. Keyless requests are limited to **0.5 requests per second**. Set `JUP_API_KEY` (header `x-api-key`) for more.
+**Base:** `https://api.jup.ag/swap/v2`. Use `JUP_API_KEY` as a Worker secret when available. The Worker also tries keyless requests and handles upstream throttling or authorization failures.
 
 | Step | Request | Notes |
 |---|---|---|
@@ -218,7 +219,7 @@ curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
 **App side:**
 1. Decode the base64 transaction to bytes.
 2. Call `signTransactions([bytes])` through the extended wallet provider (`SeekerConnect.signTransactions`).
-3. Base64-encode the signed bytes and POST them to the Worker's `/v1/execute`.
+3. Check that the message is unchanged and that the reviewed wallet signed. Encode and POST with the original request ID. The app sends an empty `lastValidBlockHeight` when Jupiter omitted it, and the Worker leaves it out of the upstream request.
 
 ## 6. Errors and limits
 
