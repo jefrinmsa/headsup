@@ -145,6 +145,8 @@ export function buildLines(f: CardFacts): string[] {
 	else if (f.liquidity_usd < 25_000) warn.push(`Only ${usd(f.liquidity_usd)} can be traded`);
 	else rest.push(`Liquidity ${usd(f.liquidity_usd)}`);
 	if (f.pool_age_hours !== null) rest.push(`Pool ${age(f.pool_age_hours)} old`);
+	// Say so when both authorities are revoked: otherwise "no warning" and "not checked" look the same.
+	if (f.mint_authority === false && f.freeze_authority === false) rest.push("Issuer can't mint more or freeze tokens");
 	if (f.top10_pct !== null && f.top10_pct < 50) rest.push(`Top 10 hold ${pct(f.top10_pct)}`);
 	if (f.change_24h_pct !== null) rest.push(`${pct(f.change_24h_pct, true)} in 24 h`);
 	return [...warn, ...rest].slice(0, 5);

@@ -115,3 +115,19 @@ JS only configures the native side, reads history, and handles screens and walle
 **Consequences:**
 - The judge path doesn't depend on Telegram.
 - The real-chat proof is the T12 video shot.
+
+## ADR-009: The card screen fetches through the native CardFetcher
+
+**Status:** accepted (P3, 11 Dec). ADR-008 stays reserved for the P4 devnet fee payer.
+
+**Context:**
+- The listener fetches cards natively (ADR-001). The card screen (`card/[token]`) also needs the Worker.
+- FR-C2 promises that every request appears in `network_log`, and T6/T18 need proof that only tokens are sent and that invalid tokens send nothing.
+
+**Decision:**
+- `lib/worker.ts` parses responses and validates tokens; its transport is `HeadsUpListener.fetchCard(token)`, which re-validates natively and uses the same OkHttp client and network log as the listener.
+- The card screen calls `HeadsUpListener.dismissCard(token)` on open, because Android auto-cancels a notification only when its body is tapped, not an action button.
+
+**Consequences:**
+- One HTTP client, one log, one validation rule on both paths; the Activity screen (P4) shows every request the app made.
+- `lib/worker.ts` stays pure and unit-tested with an injected transport.

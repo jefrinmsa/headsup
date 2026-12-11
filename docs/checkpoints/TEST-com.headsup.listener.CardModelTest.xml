@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.headsup.listener.CardModelTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-11T07:52:24.639Z" hostname="JEFRIN" time="0.239">
+  <properties/>
+  <testcase name="warningsStayFirstAndHeldIsPrefixed" classname="com.headsup.listener.CardModelTest" time="0.142"/>
+  <testcase name="candidateWithInvalidMintIsDropped" classname="com.headsup.listener.CardModelTest" time="0.006"/>
+  <testcase name="cardWithoutSymbolOrPools" classname="com.headsup.listener.CardModelTest" time="0.002"/>
+  <testcase name="cardNotificationText" classname="com.headsup.listener.CardModelTest" time="0.004"/>
+  <testcase name="parsesUnknownAndError" classname="com.headsup.listener.CardModelTest" time="0.006"/>
+  <testcase name="parsesLiveCard" classname="com.headsup.listener.CardModelTest" time="0.004"/>
+  <testcase name="usdMatchesWorker" classname="com.headsup.listener.CardModelTest" time="0.004"/>
+  <testcase name="parsesLiveCandidatesInWorkerOrder" classname="com.headsup.listener.CardModelTest" time="0.005"/>
+  <testcase name="badResponsesBecomeErrorCards" classname="com.headsup.listener.CardModelTest" time="0.001"/>
+  <testcase name="unknownAndErrorNotificationText" classname="com.headsup.listener.CardModelTest" time="0.002"/>
+  <testcase name="tokenRule" classname="com.headsup.listener.CardModelTest" time="0.002"/>
+  <testcase name="candidatesNotificationText" classname="com.headsup.listener.CardModelTest" time="0.032"/>
+  <testcase name="thirdPartyTextIsCleaned" classname="com.headsup.listener.CardModelTest" time="0.004"/>
+  <testcase name="requestedTokenIsTheIdentity" classname="com.headsup.listener.CardModelTest" time="0.003"/>
+  <testcase name="noVerdictWordsInAnyNotification" classname="com.headsup.listener.CardModelTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

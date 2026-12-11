@@ -87,7 +87,13 @@ describe('mint card (live WIF fixtures)', () => {
 	});
 
 	it('builds plain lines with no warnings for an old liquid token', () => {
-		expect(card.lines).toEqual(['Liquidity $3.3M', 'Pool 3.1 y old', 'Top 10 hold 45%', '−1.1% in 24 h']);
+		expect(card.lines).toEqual([
+			'Liquidity $3.3M',
+			'Pool 3.1 y old',
+			"Issuer can't mint more or freeze tokens",
+			'Top 10 hold 45%',
+			'−1.1% in 24 h',
+		]);
 		expect(card.attribution.text).toBe('Data by CoinGecko API');
 	});
 });
@@ -109,7 +115,18 @@ describe('mint card (synthetic risky token)', () => {
 
 	it('shows age and change when there is room', () => {
 		const lines = buildLines({ ...card.facts, honeypot: 'no', freeze_authority: false, mint_authority: false });
-		expect(lines).toEqual(['Top 10 hold 72%', 'Only $6.1k can be traded', 'Pool 5 h old', '+312% in 24 h']);
+		expect(lines).toEqual([
+			'Top 10 hold 72%',
+			'Only $6.1k can be traded',
+			'Pool 5 h old',
+			"Issuer can't mint more or freeze tokens",
+			'+312% in 24 h',
+		]);
+	});
+
+	it('says nothing about authorities when either is unknown', () => {
+		const lines = buildLines({ ...card.facts, honeypot: 'no', freeze_authority: null, mint_authority: false });
+		expect(lines.some((l) => l.startsWith('Issuer'))).toBe(false);
 	});
 
 	it('handles a token with info but no pools', () => {

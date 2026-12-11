@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+  <!-- FR-C6: card notifications (runtime permission on Android 13+). -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- FR-C1: CardFetcher calls the Worker. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+
   <!-- DETECTION_SPEC §5.2: lets the source picker see which known chat apps are installed. -->
   <queries>
     <package android:name="org.telegram.messenger" />

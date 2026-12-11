@@ -1,0 +1,3 @@
+12-11 12:54:52.084  8863  8895 D HeadsUp : mention token=9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump pkg=com.android.shell status=pending
+12-11 12:54:53.981  8863  8890 D HeadsUp : card token=9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump status=card posted=true ms=1994
+12-11 12:55:43.778  8863  8895 D HeadsUp : mention token=7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump pkg=com.android.shell status=pending

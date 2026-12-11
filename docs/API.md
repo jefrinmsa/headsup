@@ -139,16 +139,24 @@ type ExitQuote = {
 | `liquidity_usd < 25,000` | "Only $X can be traded" |
 | always | "Liquidity $X" (if not already shown) |
 | `pool_age_hours < 24` | "Pool N h old"; otherwise "Pool N d old" or "N y old" |
+| `mint_authority == false` and `freeze_authority == false` | "Issuer can't mint more or freeze tokens" (added 11 Dec, CP3: otherwise "no warning" and "not checked" look the same; omitted when either is unknown) |
 | `top10_pct ≥ 50` | "Top 10 hold N%" (shown in any case, but with the warnings if ≥ 50) |
 | no pools | "No trading pools found" (warning) |
 | `change_24h_pct` present | "±N% in 24 h" |
 
-**Notification mapping (CardNotifier):**
-- Title: `"$SYMBOL · Liquidity $X"`, or `"<prefix>… · Liquidity $X"` when there's no symbol.
-- Text: `lines[1..3]` joined with `" · "`.
-- Big text: all lines.
-- If held: prefix the text with `"You hold $V · "`.
-- Subtext: `"Data by CoinGecko API · from <App>"`.
+**Notification mapping (CardNotifier; `CardModel.kt`, tested against recorded Worker responses):**
+- **card:**
+  - Title: `"$SYMBOL · Liquidity $X"`, or `"<first 6 chars>… · Liquidity $X"` when there's no symbol. No liquidity → just the symbol.
+  - Text: the first 3 lines that are not the `"Liquidity $X"` line (already in the title), joined with `" · "`. Warnings therefore stay first.
+  - Big text: all lines.
+  - If held: prefix text and big text with `"You hold $V · "`.
+  - Actions: Details, Watch (`?action=watch`), and Exit (`?action=exit`) only when held.
+- **candidates:** title `"N tokens called $TICKER"`, text `"Tap to choose"`, big text one row per candidate (name · mint prefix…suffix · liquidity · "on CoinGecko" when listed). No token is ever picked automatically.
+- **unknown:** title `"<prefix>… · No market data"`, text = the Worker's message.
+- **error** (non-200, no response, bad JSON, unknown type): title `"<prefix>… · Couldn't load facts"`, text `"Couldn't load facts. Tap to retry"`; tapping opens the card screen, which fetches again.
+- Subtext: `"Data by CoinGecko API · from <App>"` (error cards show no data, so only `"from <App>"`).
+- Identity: the requested token, never the token named in the response. Notification id = `token.hashCode()`.
+- Third-party text (symbol, name) is stripped of control and bidi-override characters and length-capped.
 
 **Forbidden words** in any line: safe, legit, scam, rug, buy, sell, moon, recommend, including inflections such as "selling" and "sellable". A Worker unit test checks this.
 

@@ -24,6 +24,18 @@ export type Mention = {
   cardLatencyMs?: number | null
 }
 
+/** Sent when the native pipeline finished a card (fetched, notified if allowed, recorded). */
+export type CardEvent = {
+  id: number
+  token: string
+  cardStatus: CardStatus
+  cardLatencyMs: number
+  notified: boolean
+}
+
+/** Raw Worker answer for the card screen. status 0 = no response; 400 without a request = invalid token. */
+export type RawCardResponse = { status: number; body: string | null }
+
 export type NetworkLogEntry = {
   id: number
   at: number
@@ -42,8 +54,11 @@ type HeadsUpListenerNative = {
   setConfig(workerUrl: string, wallet: string | null, personalise: boolean): Promise<void>
   getMentions(limit: number): Promise<Mention[]>
   getNetworkLog(limit: number): Promise<NetworkLogEntry[]>
+  fetchCard(token: string): Promise<RawCardResponse>
+  dismissCard(token: string): void
   clearData(): Promise<void>
   addListener(event: 'onMention', listener: (m: Mention) => void): EventSubscription
+  addListener(event: 'onCard', listener: (c: CardEvent) => void): EventSubscription
 }
 
 const native = requireNativeModule<HeadsUpListenerNative>('HeadsUpListener')
@@ -58,6 +73,9 @@ export const HeadsUpListener = {
     native.setConfig(cfg.workerUrl, cfg.wallet ?? null, cfg.personalise),
   getMentions: (limit = 50) => native.getMentions(limit),
   getNetworkLog: (limit = 50) => native.getNetworkLog(limit),
+  fetchCard: (token: string) => native.fetchCard(token),
+  dismissCard: (token: string) => native.dismissCard(token),
   clearData: () => native.clearData(),
   onMention: (cb: (m: Mention) => void): EventSubscription => native.addListener('onMention', cb),
+  onCard: (cb: (c: CardEvent) => void): EventSubscription => native.addListener('onCard', cb),
 }

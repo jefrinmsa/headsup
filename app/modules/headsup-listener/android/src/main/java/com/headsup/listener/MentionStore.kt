@@ -34,10 +34,18 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
 
   override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
-  fun insertMention(token: String, sourcePackage: String, detectedAt: Long, status: String): Long =
-    writableDatabase.insert("mentions", null, ContentValues().apply {
+  fun insertMention(token: String, sourcePackage: String, detectedAt: Long, status: String): Long {
+    val id = writableDatabase.insert("mentions", null, ContentValues().apply {
       put("token", token); put("source_package", sourcePackage); put("detected_at", detectedAt); put("card_status", status)
     })
+    trim("mentions", id)
+    return id
+  }
+
+  /** Keep the newest [MAX_ROWS] rows (ARCHITECTURE §2). */
+  private fun trim(table: String, lastId: Long) {
+    if (lastId > MAX_ROWS) writableDatabase.delete(table, "id <= ?", arrayOf((lastId - MAX_ROWS).toString()))
+  }
 
   fun updateMention(id: Long, status: String, latencyMs: Long?) {
     writableDatabase.update("mentions", ContentValues().apply {
@@ -68,9 +76,10 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
     }
 
   fun logRequest(at: Long, method: String, path: String, query: String, status: Int) {
-    writableDatabase.insert("network_log", null, ContentValues().apply {
+    val id = writableDatabase.insert("network_log", null, ContentValues().apply {
       put("at", at); put("method", method); put("path", path); put("query", query); put("status", status)
     })
+    trim("network_log", id)
   }
 
   fun networkLog(limit: Int): List<Map<String, Any?>> =
@@ -95,6 +104,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
 
   companion object {
     const val DB_NAME = "headsup.db"
+    const val MAX_ROWS = 1_000L
     @Volatile private var instance: MentionStore? = null
     fun get(ctx: Context): MentionStore =
       instance ?: synchronized(this) { instance ?: MentionStore(ctx.applicationContext).also { instance = it } }

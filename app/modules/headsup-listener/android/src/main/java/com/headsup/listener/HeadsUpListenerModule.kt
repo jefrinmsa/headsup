@@ -9,7 +9,10 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** JS API for the listener (TRD §4.1). Never exposes notification text: there is none to expose. */
 class HeadsUpListenerModule : Module() {
@@ -101,9 +104,32 @@ class HeadsUpListenerModule : Module() {
       MentionStore.get(context).networkLog(limit)
     }
 
+    /**
+     * Card screen fetch (FR-A4), through the same client and network log as the listener.
+     * Invalid tokens are refused here, before any request is made (T18).
+     */
+    AsyncFunction("fetchCard") Coroutine { token: String ->
+      val ctx = context
+      if (!TokenRule.isValid(token)) {
+        mapOf("status" to 400, "body" to null)
+      } else {
+        val resp = withContext(Dispatchers.IO) { CardPipeline.fetch(ctx, token) }
+        mapOf("status" to resp.status, "body" to resp.body)
+      }
+    }
+
+    /**
+     * FR-C5: Android auto-cancels a notification only when its body is tapped, not an action button
+     * (Details/Watch/Exit). The card screen calls this on open, so the card is gone however it was opened.
+     */
+    Function("dismissCard") { token: String ->
+      NotificationManagerCompat.from(context).cancel(CardNotifier.notificationId(token))
+    }
+
     AsyncFunction("clearData") {
       MentionStore.get(context).clear()
       Prefs.clear(context)
+      MentionBus.service?.resetDedupe()
     }
   }
 }

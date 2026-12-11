@@ -7,11 +7,18 @@ import android.os.HandlerThread
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /** Process-wide bridge from the service to the JS module (set only while React is alive). */
 internal object MentionBus {
   @Volatile var sink: ((String, Bundle) -> Unit)? = null
   @Volatile var listenerConnected: Boolean = false
+  /** The running service, so clearData can also reset its in-memory dedupe. */
+  @Volatile var service: HeadsUpListenerService? = null
   fun emit(event: String, payload: Bundle) = try { sink?.invoke(event, payload) } catch (_: Throwable) { }
 }
 
@@ -24,6 +31,7 @@ class HeadsUpListenerService : NotificationListenerService() {
   private lateinit var handler: Handler
   private lateinit var dedupe: Dedupe
   private val drainTask = Runnable { drainQueue() }
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   override fun onCreate() {
     super.onCreate()
@@ -31,10 +39,14 @@ class HeadsUpListenerService : NotificationListenerService() {
     handler = Handler(thread.looper)
     dedupe = Dedupe(clock = { System.currentTimeMillis() })
     handler.post { dedupe.restore(Prefs.loadSeen(this)) }
+    MentionBus.service = this
+    CardNotifier.ensureChannel(this)
   }
 
   override fun onDestroy() {
     MentionBus.listenerConnected = false
+    if (MentionBus.service === this) MentionBus.service = null
+    scope.cancel()
     thread.quitSafely()
     super.onDestroy()
   }
@@ -53,6 +65,7 @@ class HeadsUpListenerService : NotificationListenerService() {
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     try {
       if (sbn == null) return
+      val receivedAt = System.currentTimeMillis()
       val pkg = sbn.packageName ?: return
       val extras = sbn.notification?.extras ?: return
       val isTest = pkg == packageName && extras.getBoolean(EXTRA_TEST, false)
@@ -63,16 +76,16 @@ class HeadsUpListenerService : NotificationListenerService() {
       val found = Detector.detect(TextExtractor.extract(extras), Prefs.denyTickers(this))
       if (found.isEmpty) return
       val tokens = found.tokens
-      handler.post { process(tokens, pkg, isTest) }
+      handler.post { process(tokens, pkg, isTest, receivedAt) }
     } catch (t: Throwable) {
       Log.w(TAG, "onNotificationPosted failed: ${t.javaClass.simpleName}")
     }
   }
 
-  private fun process(tokens: List<String>, pkg: String, isTest: Boolean) {
+  private fun process(tokens: List<String>, pkg: String, isTest: Boolean, receivedAt: Long) {
     try {
       val store = MentionStore.get(this)
-      val now = System.currentTimeMillis()
+      val now = receivedAt
       for (token in tokens) {
         when (val d = dedupe.offer(token, pkg, bypass = isTest)) {
           Dedupe.Decision.DUPLICATE -> debugLog { "duplicate token=$token pkg=$pkg" }
@@ -81,7 +94,7 @@ class HeadsUpListenerService : NotificationListenerService() {
             val id = store.insertMention(token, pkg, now, status)
             debugLog { "mention token=$token pkg=$pkg status=$status" }
             MentionBus.emit("onMention", mentionBundle(id, token, pkg, now, status))
-            // P3: an EMIT will start CardFetcher -> CardNotifier here.
+            if (d == Dedupe.Decision.EMIT) startCard(id, token, pkg, receivedAt)
           }
         }
       }
@@ -102,11 +115,26 @@ class HeadsUpListenerService : NotificationListenerService() {
         val id = store.latestQueuedId(item.token) ?: continue
         store.updateMention(id, STATUS_PENDING, null)
         debugLog { "drained token=${item.token} pkg=${item.sourcePackage}" }
-        MentionBus.emit("onMention", mentionBundle(id, item.token, item.sourcePackage, System.currentTimeMillis(), STATUS_PENDING))
+        val now = System.currentTimeMillis()
+        MentionBus.emit("onMention", mentionBundle(id, item.token, item.sourcePackage, now, STATUS_PENDING))
+        startCard(id, item.token, item.sourcePackage, now)
       }
       if (dedupe.queued > 0) handler.postDelayed(drainTask, DRAIN_INTERVAL_MS)
     } catch (t: Throwable) {
       Log.w(TAG, "drain failed: ${t.javaClass.simpleName}")
+    }
+  }
+
+  /** FR-L7: fetch and notify off the listener thread; one failure never affects another card. */
+  private fun startCard(id: Long, token: String, pkg: String, startedAt: Long) {
+    scope.launch { CardPipeline.run(this@HeadsUpListenerService, id, token, pkg, startedAt) }
+  }
+
+  /** Called by clearData: forget which tokens were seen, so the next mention of any token produces a card. */
+  internal fun resetDedupe() {
+    handler.post {
+      dedupe.clear()
+      handler.removeCallbacks(drainTask)
     }
   }
 

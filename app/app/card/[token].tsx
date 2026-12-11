@@ -1,0 +1,210 @@
+// Card screen (FR-A4, FR-A8): opened from a card notification (headsup://card/<token>) or from Home.
+// Shows facts, never verdicts. "Data by CoinGecko API" on every state that shows data.
+import { useQuery } from '@tanstack/react-query'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
+import React, { useEffect } from 'react'
+import {
+  ActivityIndicator,
+  Button,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { appStyles } from '@/constants/app-styles'
+import { age, pct, usd } from '@/lib/format'
+import { ATTRIBUTION, type Card, type Candidates, fetchCard, normaliseToken, type WorkerResult } from '@/lib/worker'
+import { nativeTransport } from '@/lib/worker-transport'
+import { ellipsify } from '@/utils/ellipsify'
+import { HeadsUpListener } from '@/modules/headsup-listener'
+
+export default function CardScreen() {
+  const params = useLocalSearchParams<{ token?: string }>()
+  const token = normaliseToken(params.token)
+
+  // FR-C5: the card notification goes away however the screen was opened (body tap, action button, Home).
+  useEffect(() => {
+    if (token !== null && Platform.OS === 'android') HeadsUpListener.dismissCard(token)
+  }, [token])
+
+  const query = useQuery<WorkerResult>({
+    queryKey: ['card', token],
+    queryFn: () => fetchCard(token as string, nativeTransport),
+    enabled: token !== null, // T18: an invalid link sends no request
+    staleTime: 60_000,
+    retry: false,
+  })
+
+  const title = token === null ? 'Invalid token' : token.startsWith('$') ? token : ellipsify(token, 4)
+
+  return (
+    <SafeAreaView style={appStyles.screen} edges={['bottom', 'left', 'right']}>
+      <Stack.Screen options={{ title }} />
+      <ScrollView contentContainerStyle={[appStyles.stack, styles.pad]}>
+        {token === null ? (
+          <Invalid />
+        ) : query.isPending ? (
+          <View style={styles.center} testID="card-loading">
+            <ActivityIndicator />
+            <Text>Loading facts…</Text>
+          </View>
+        ) : (
+          <Result
+            result={query.data ?? { type: 'error', token, message: "Couldn't load facts", retryAfterS: null }}
+            onRetry={() => query.refetch()}
+            retrying={query.isFetching}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+function Result({ result, onRetry, retrying }: { result: WorkerResult; onRetry: () => void; retrying: boolean }) {
+  switch (result.type) {
+    case 'card':
+      return <CardView card={result} />
+    case 'candidates':
+      return <CandidatesView data={result} />
+    case 'unknown':
+      return (
+        <View style={appStyles.stack} testID="card-unknown">
+          <Text style={appStyles.title}>No market data</Text>
+          <Text>{result.message}</Text>
+          <Attribution />
+        </View>
+      )
+    case 'error':
+      return (
+        <View style={appStyles.stack} testID="card-error">
+          <Text style={appStyles.title}>Couldn&apos;t load facts</Text>
+          <Text>
+            {result.retryAfterS
+              ? `The data service is busy. Try again in ${result.retryAfterS} s.`
+              : 'Check your connection and try again.'}
+          </Text>
+          <Button title={retrying ? 'Retrying…' : 'Retry'} disabled={retrying} onPress={onRetry} testID="card-retry" />
+        </View>
+      )
+    case 'invalid':
+      return <Invalid />
+  }
+}
+
+function Invalid() {
+  return (
+    <View style={appStyles.stack} testID="card-invalid">
+      <Text style={appStyles.title}>Invalid token</Text>
+      <Text>This link doesn&apos;t contain a Solana token address or a $TICKER, so nothing was looked up.</Text>
+      <Button title="Go home" onPress={() => router.replace('/')} />
+    </View>
+  )
+}
+
+const yesNo = (v: boolean | null) => (v === null ? 'Unknown' : v ? 'Yes' : 'No')
+
+function CardView({ card }: { card: Card }) {
+  const f = card.facts
+  const rows: [string, string][] = [
+    ['Liquidity', f.liquidity_usd === null ? 'Unknown' : usd(f.liquidity_usd)],
+    ['Pool age', f.pool_age_hours === null ? 'Unknown' : age(f.pool_age_hours)],
+    [
+      'Price',
+      f.price_usd === null ? 'Unknown' : f.price_usd >= 0.01 ? usd(f.price_usd) : `$${f.price_usd.toPrecision(3)}`,
+    ],
+    ['24 h change', f.change_24h_pct === null ? 'Unknown' : pct(f.change_24h_pct, true)],
+    ['Issuer can mint more', yesNo(f.mint_authority)],
+    ['Issuer can freeze', yesNo(f.freeze_authority)],
+    ['Top 10 holders own', f.top10_pct === null ? 'Unknown' : pct(f.top10_pct)],
+    ['Honeypot flag', f.honeypot === 'yes' ? 'Flagged' : f.honeypot === 'no' ? 'Not flagged' : 'Unknown'],
+    ['Trading pools', String(f.pools_count)],
+  ]
+  return (
+    <View style={appStyles.stack} testID="card-facts">
+      <Text style={appStyles.title}>
+        {card.symbol ? `$${card.symbol}` : ellipsify(card.token, 6)}
+        {card.name ? <Text style={styles.muted}> · {card.name}</Text> : null}
+      </Text>
+      <Text selectable style={styles.mono}>
+        {card.token}
+      </Text>
+      {card.held && (
+        <Text style={{ fontWeight: 'bold' }}>
+          You hold {card.held.value_usd === null ? 'this token' : usd(card.held.value_usd)}
+        </Text>
+      )}
+      <View style={appStyles.card}>
+        {card.lines.map((line) => (
+          <Text key={line} style={styles.line}>
+            • {line}
+          </Text>
+        ))}
+      </View>
+      <View style={appStyles.card}>
+        {rows.map(([k, v]) => (
+          <View key={k} style={styles.row}>
+            <Text style={styles.muted}>{k}</Text>
+            <Text>{v}</Text>
+          </View>
+        ))}
+      </View>
+      <Attribution />
+    </View>
+  )
+}
+
+function CandidatesView({ data }: { data: Candidates }) {
+  const n = data.candidates.length
+  return (
+    <View style={appStyles.stack} testID="card-candidates">
+      <Text style={appStyles.title}>
+        {n} token{n === 1 ? '' : 's'} called {data.token}
+      </Text>
+      <Text style={styles.muted}>
+        Several tokens can share a name. Pick the one you mean: Heads Up never picks for you.
+      </Text>
+      {data.candidates.map((c) => (
+        <Pressable
+          key={c.mint}
+          testID="candidate-row"
+          style={({ pressed }) => [appStyles.card, styles.candidate, pressed && styles.pressed]}
+          onPress={() => router.push({ pathname: '/card/[token]', params: { token: c.mint } })}
+        >
+          <Text style={{ fontWeight: 'bold' }}>
+            {c.name ?? c.symbol} {c.listed ? <Text style={appStyles.textSuccess}>· On CoinGecko</Text> : null}
+          </Text>
+          <Text style={styles.mono}>{ellipsify(c.mint, 6)}</Text>
+          <Text>
+            Liquidity {c.liquidity_usd === null ? 'unknown' : usd(c.liquidity_usd)} · Pool{' '}
+            {c.pool_age_hours === null ? 'age unknown' : `${age(c.pool_age_hours)} old`}
+          </Text>
+        </Pressable>
+      ))}
+      <Attribution />
+    </View>
+  )
+}
+
+function Attribution() {
+  return (
+    <Pressable onPress={() => Linking.openURL(ATTRIBUTION.url)} testID="attribution">
+      <Text style={styles.attribution}>{ATTRIBUTION.text}</Text>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  attribution: { color: '#555', fontSize: 12, paddingVertical: 8, textDecorationLine: 'underline' },
+  candidate: { gap: 2, padding: 8 },
+  center: { alignItems: 'center', gap: 8, paddingVertical: 32 },
+  line: { paddingVertical: 2 },
+  mono: { color: '#555', fontFamily: 'monospace', fontSize: 12 },
+  muted: { color: '#666' },
+  pad: { paddingVertical: 12 },
+  pressed: { opacity: 0.6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
+})

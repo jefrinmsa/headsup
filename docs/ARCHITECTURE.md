@@ -67,10 +67,12 @@ flowchart LR
 | `Dedupe` | Per-token 60-minute window; per-package flood cap (3 per minute) with a queue | `Dedupe.kt` |
 | `CardFetcher` | HTTP GET to the Worker with timeouts and a retry; write the network log | `CardFetcher.kt` |
 | `CardNotifier` | Build and post the card notification; action PendingIntents (deep links) | `CardNotifier.kt` |
+| `CardModel` / `CardPipeline` | Parse Worker JSON into a card result, build notification text (pure, JVM-tested); run fetch → notify → record for one mention | `CardModel.kt`, `CardPipeline.kt` |
 | `MentionStore` | SQLite tables `mentions` and `network_log`; trim to 1,000 rows | `MentionStore.kt` |
 | `Prefs` | Allowlist, workerUrl, personalise and wallet, dedupe map | `Prefs.kt` |
 | `HeadsUpListenerModule` | Expo module: JS API (status, settings intents, chat apps, config, test notification, history) and events | `HeadsUpListenerModule.kt`, `src/index.ts` |
 | Expo app | Onboarding, Home, card details, Activity, Settings; Watch and Exit flows | `app/app/*`, `app/features/*` |
+| `lib/worker.ts` | Parse and validate for the card screen; fetches through the native `fetchCard` (ADR-009) | `app/lib/worker.ts`, `app/lib/worker-transport.ts` |
 | `seeker-wallet-provider` | Template provider: `connect`, `disconnect`, `sendTransactions(instructions)`; **we add** `signTransactions(bytes[])` | `app/components/seeker-wallet-provider.tsx` |
 | Worker | Validate input; build cards from CoinGecko; cache in KV; Jupiter proxy; health | `worker/src/*` |
 

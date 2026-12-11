@@ -1,12 +1,28 @@
-// P1 (temporary) listener panel: status + live list of detected tokens.
-// Shows only what the native side stores: token, source app, time, status. Never message text.
+// Temporary listener panel (P1–P3; replaced by the real Home in P4): status, permissions, recent cards.
+// Shows only what the native side stores: token, source app, time, card status, latency. Never message text.
+import { router } from 'expo-router'
 import React, { useCallback, useEffect, useState } from 'react'
-import { AppState, Button, Text, View } from 'react-native'
+import { AppState, Button, PermissionsAndroid, Platform, Pressable, Text, View } from 'react-native'
 import { HeadsUpListener, type ListenerStatus, type Mention } from '@/modules/headsup-listener'
 import { appStyles } from '@/constants/app-styles'
 import { ellipsify } from '@/utils/ellipsify'
 
 const SHELL = 'com.android.shell'
+
+/** FR-C6: Android 13+ needs a runtime grant; if the user already said no twice, only Settings can change it. */
+async function requestNotifications(): Promise<void> {
+  if (Platform.OS !== 'android') return
+  if (Platform.Version >= 33) {
+    const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+    if (res === PermissionsAndroid.RESULTS.GRANTED) return
+  }
+  HeadsUpListener.openAppDetailsSettings()
+}
+
+function statusLabel(m: Mention): string {
+  const ms = m.cardLatencyMs
+  return ms === null || ms === undefined ? m.cardStatus : `${m.cardStatus} in ${(ms / 1000).toFixed(1)} s`
+}
 
 export function ListenerFeatureIndex() {
   const [status, setStatus] = useState<ListenerStatus | null>(null)
@@ -34,17 +50,18 @@ export function ListenerFeatureIndex() {
   }, [refresh, shellAllowed])
 
   useEffect(() => {
-    refresh().catch(() => undefined)
-    const sub = HeadsUpListener.onMention(() => {
+    const again = () => {
       refresh().catch(() => undefined)
-    })
-    const appSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh().catch(() => undefined)
-    })
-    return () => {
-      sub.remove()
-      appSub.remove()
     }
+    again()
+    const subs = [
+      HeadsUpListener.onMention(again),
+      HeadsUpListener.onCard(again),
+      AppState.addEventListener('change', (state) => {
+        if (state === 'active') again()
+      }),
+    ]
+    return () => subs.forEach((s) => s.remove())
   }, [refresh])
 
   return (
@@ -61,6 +78,27 @@ export function ListenerFeatureIndex() {
         {!!status && !status.listenerEnabled && (
           <Button title="Open notification access" onPress={() => HeadsUpListener.openNotificationAccessSettings()} />
         )}
+        {!!status && (
+          <Text
+            testID="notifications-status"
+            style={status.notificationsAllowed ? appStyles.textSuccess : appStyles.textDanger}
+          >
+            {status.notificationsAllowed
+              ? 'Cards can be shown'
+              : "Notifications are off, so cards can't be shown. Tokens are still recorded below."}
+          </Text>
+        )}
+        {!!status && !status.notificationsAllowed && (
+          <Button
+            testID="allow-notifications"
+            title="Allow notifications"
+            onPress={() =>
+              requestNotifications()
+                .then(refresh)
+                .catch(() => undefined)
+            }
+          />
+        )}
         {!!status?.debugBuild && shellAllowed !== null && (
           <Button
             testID="toggle-shell"
@@ -75,12 +113,19 @@ export function ListenerFeatureIndex() {
           <Text>No tokens seen yet</Text>
         ) : (
           mentions.map((m) => (
-            <Text key={m.id} testID="mention-row">
-              {m.token.startsWith('$') ? m.token : ellipsify(m.token, 6)} · {m.sourcePackage} ·{' '}
-              {new Date(m.detectedAt).toLocaleTimeString()} · {m.cardStatus}
-            </Text>
+            <Pressable
+              key={m.id}
+              testID="mention-row"
+              onPress={() => router.push({ pathname: '/card/[token]', params: { token: m.token } })}
+            >
+              <Text>
+                {m.token.startsWith('$') ? m.token : ellipsify(m.token, 6)} · {m.sourcePackage} ·{' '}
+                {new Date(m.detectedAt).toLocaleTimeString()} · {statusLabel(m)}
+              </Text>
+            </Pressable>
           ))
         )}
+        {mentions.length > 0 && <Text style={{ color: '#555', fontSize: 12 }}>Data by CoinGecko API</Text>}
       </View>
     </View>
   )
