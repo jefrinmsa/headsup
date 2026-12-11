@@ -62,6 +62,18 @@ if has 'install unknown apps'; then # first time only: allow this source
   tap 'text="Settings"'; waitfor 'checkable="true"' 10; tap 'checkable="true"'; sleep 1; $A shell input keyevent BACK
 fi
 waitfor 'text="Install"' 20 && tap 'text="Install"'
+# A newly signed APK gets Play Protect's "App scan recommended". Don't upload it: More details →
+# "Install without scanning" (a link at the bottom of a text block) → confirm with the screen-lock PIN.
+for _ in $(seq 1 20); do has 'text="Open"' && break; if has 'App scan recommended'; then break; fi; sleep 1; done
+if has 'App scan recommended'; then
+  echo "Play Protect: App scan recommended → Install without scanning" | tee -a "$L"
+  tap 'text="More details"'; sleep 1.5
+  snap
+  b=$(grep -- 'Install without scanning' "$SNAP" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p')
+  set -- $b
+  $A shell input tap $((($1 + $3) / 2)) $(($4 - 28))
+  sleep 2; $A shell input text 1234; $A shell input keyevent 66
+fi
 waitfor 'text="Open"' 120 || exit 1
 echo "packageSource: $($A shell dumpsys package $PKG | grep -oE 'packageSource=[0-9]+' | head -1)" | tee -a "$L"
 $A shell input keyevent HOME
@@ -89,8 +101,9 @@ if has 'App was denied access'; then
   waitfor 'Verify it' 10; $A shell input text 1234; $A shell input keyevent 66; sleep 2
   t "restricted settings allowed (PIN)"
   # Back lands on the expanded guide; its own "Turn on notification access" button is on screen there.
+  # It can sit just below the screen edge (the dump still lists it, clipped), so scroll before tapping.
   $A shell input keyevent BACK; waitfor 'open-access-after-guide' 10
-  ftap 'resource-id="open-access-after-guide"'; waitfor 'text="Allow notification access"' 10
+  down; tap 'resource-id="open-access-after-guide"'; waitfor 'text="Allow notification access"' 10
   tap 'text="Allow notification access"'
 fi
 waitfor 'Read your notifications' 10; tap 'text="Allow"'; sleep 1; $A shell input keyevent BACK
