@@ -1,0 +1,15 @@
+packageSource: packageSource=3
+173ms launch
+10289ms onboarding shown
+22806ms notifications allowed
+37691ms Android: App was denied access
+92763ms restricted settings allowed (PIN)
+116060ms notification access on
+119471ms test notification sent
+123649ms FIRST CARD READY
+130185ms card screen
+144218ms wallet: authorize app
+154327ms wallet: sign
+161633ms WATCH CONFIRMED
+text="Watching. Devnet confirmed the note."
+text="headsup:watch:EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
