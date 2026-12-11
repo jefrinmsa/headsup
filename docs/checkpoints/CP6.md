@@ -1,0 +1,20 @@
+# CP6 · Holdings, token details, and Exit
+
+Worker deployed on 11 Dec 2026. Version `9e24459e-a398-4ba6-95c6-93306561f56c`.
+
+| Gate | Evidence |
+|---|---|
+| 6.1 Holdings | The deployed card endpoint returned WIF holdings for a public WIF holder, including the exact raw amount and decimals. Worker tests cover separate wallet and public card cache entries. |
+| 6.2 Opt-out | Repeating the WIF lookup without the wallet returned the public card with no `held` field. On the signed app, Activity showed the fake wallet on an opted-in mint request and omitted it from the next mint request after opt-out. Ticker requests skip the balance lookup. |
+| 6.3 Mainnet Exit | Jupiter returned an unsigned WIF-to-USDC transaction for the exact test amount and wallet. Solana Mainnet RPC simulated the transaction without errors and logged Jupiter program success. The application tests cover the signing handoff and submission, including refusal to execute a changed transaction or a declined signature. Real settlement from a funded wallet is pending. |
+| 6.4 Devnet | On the signed app, the Exit sheet explained that Mainnet was required and exposed no quote action. Settings switched to Mainnet and back to devnet. |
+| 6.5 No route | A live quote for an address without a route produced HTTP 422 and `no_route`. |
+| 6.6 Details | The deployed Worker returned 24 hourly USD closes and three WIF pools. A PumpSwap token returned a liquidity-event array. The Raydium pool returned `unavailable`. The release app rendered the WIF chart, pool section and unavailable message on the emulator. |
+| 6.7 Mute | Settings uses the existing native per-app allowlist. The listener filters muted sources before reading notification text. An empty-preview count is kept per allowed app without saving notification content. |
+| 6.8 Rate limit | The deployed Worker returned HTTP 429 with `Retry-After: 60` in a single-connection burst against `/health`. |
+
+App tests: 72 passed. Worker tests: 46 passed. Kotlin: 29 checks passed. Both TypeScript checks passed.
+
+The signed version-code-2 APK is 35,190,264 bytes and includes ARM64 and x86-64. Its SHA-256 is `d2f1da709f00413212533846cb10b76ddb8283a6bdcc5b8a160408ba0d05ff8c`. Its signature matches the CP5 Heads Up key, and scanning the archive found no CoinGecko key. The build installed on the emulator and a [sponsored Watch](https://explorer.solana.com/tx/4jmPZRUibek8SsSq2usDAUfbnRbZz3P8jfW3DjNPPiLEJSwB2ViU6M58y3xppVdQ8NVJocXXnmmTJioJxXuFjk1J?cluster=devnet) finalized.
+
+The mainnet simulation was read-only. No transaction was signed or broadcast for the live Jupiter check. A funded wallet's separate approval is needed to verify mainnet settlement and the wallet's actual USDC receipt. The sponsored Watch flow remains available for the devnet judge demo.
