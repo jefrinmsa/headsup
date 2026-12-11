@@ -187,7 +187,7 @@ Notes:
    keytool -genkeypair -v -storetype PKCS12 -keystore headsup-release.keystore -alias headsup -keyalg RSA -keysize 2048 -validity 10000
    ```
 
-2. **Prebuild and configure signing.** Run `npx expo prebuild -p android`. `app/android/` is generated and gitignored, so `prebuild --clean` will wipe these edits. Re-apply them, or move them into a small config plugin if you rebuild often. Then add the release `signingConfig` to `android/app/build.gradle`, reading these from `~/.gradle/gradle.properties`:
+2. **Prebuild and configure signing.** Set the following in `~/.gradle/gradle.properties` before running `npx expo prebuild -p android` from `app/`. The `with-release-signing` config plugin applies the signing configuration to the generated Android project.
    - `HEADSUP_STORE_FILE`
    - `HEADSUP_STORE_PASSWORD`
    - `HEADSUP_KEY_ALIAS`
@@ -209,7 +209,7 @@ Notes:
    sha256sum app-release.apk
    ```
 
-5. **Clean install test:** wipe the emulator data, then `adb install app-release.apk` and run the judge path (T10).
+5. **Clean install test:** on a dedicated Android emulator with a PIN and Fake Wallet, download the release APK and install it from Downloads. Follow the [README judge path](../README.md#try-it-as-a-judge-emulator-about-3-minutes) through Watch and Activity. Installing from Downloads exercises Android's restricted-settings prompt.
 
 Alternative if local Gradle signing fights you: `npx eas-cli build -p android --profile preview` (cloud build, APK output). This needs an Expo account.
 

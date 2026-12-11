@@ -2,9 +2,11 @@
 
 **The second notification that saves you from the first.**
 
-Heads Up is a native Android app for Solana Seeker. When a contract address or `$TICKER` arrives in a Telegram, WhatsApp, Discord, X or Signal notification, Heads Up detects it on the phone and posts its own notification a few seconds later with the CoinGecko facts: liquidity, pool age, mint and freeze authority, top-10 holder share and 24 h change. From that card you can watch the token, or exit it if you hold it, with every action signed through Mobile Wallet Adapter.
+Heads Up is a native Android app for Solana Seeker. When a token address or `$TICKER` shows up in a chat notification (Telegram, WhatsApp, Discord, X, Signal and others), Heads Up spots it on the phone and, about a second later, posts its own notification with facts from CoinGecko: liquidity, pool age, whether the issuer can mint more or freeze tokens, how much the top 10 holders own, and the 24 h change. From the card you can **Watch** the token, which records a note on Solana devnet that you sign with your wallet through Mobile Wallet Adapter.
 
-You never copy, paste or switch apps. Only the detected token string ever leaves the phone; message text is never stored or sent.
+You don't copy, paste or switch apps. Only the detected token string leaves the phone; message text is never stored, logged or sent.
+
+Facts, not verdicts: Heads Up never calls a token good or bad and never picks one for you.
 
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
@@ -12,163 +14,166 @@ You never copy, paste or switch apps. Only the detected token string ever leaves
 
 ## Contents
 
-- [How it works](#how-it-works)
+- [Screenshots](#screenshots)
 - [Try it as a judge (emulator, about 3 minutes)](#try-it-as-a-judge-emulator-about-3-minutes)
-- [Setup for developers](#setup-for-developers)
-- [Environment variables](#environment-variables)
+- [How it works](#how-it-works)
 - [How Coingecko API is used](#how-coingecko-api-is-used)
 - [How Solana Mobile is used](#how-solana-mobile-is-used)
 - [Privacy](#privacy)
-- [Screenshots](#screenshots)
+- [Setup for developers](#setup-for-developers)
+- [Environment variables](#environment-variables)
 - [Project structure](#project-structure)
 - [Documentation](#documentation)
 - [License](#license)
 
 ---
 
-## How it works
+## Screenshots
 
-```
-Chat app notification ──► HeadsUpListener (Kotlin, on device)
-                            │  allowlisted app? → extract text → detect mints / $TICKERs
-                            │  discard the text → dedupe (1 card per token per hour)
-                            ▼
-                         token string only ──► Heads Up Worker (Cloudflare) ──► CoinGecko API
-                            ▲                                         │
-                            └──────────── fact card JSON ◄────────────┘
-                            ▼
-                Heads Up notification: "$XYZ · Liquidity $6.1k · Pool 2 h old · Issuer can freeze"
-                [Details] [Watch] [Exit (if held)]  →  opens the app → Mobile Wallet Adapter
-```
+| Card notification | Card screen | Candidates for a `$TICKER` |
+|---|---|---|
+| <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification under a chat message"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card screen with liquidity, pool age, authorities, holders and Watch button"> | <img src="docs/screenshots/candidates.png" width="240" alt="Two tokens called $BONK, each with liquidity and pool age"> |
 
-1. **Detect.** A Kotlin `NotificationListenerService` reads notifications only from the chat apps you choose. It looks for Solana addresses (base58, validated as 32-byte public keys) and `$TICKER`s, then discards the message text.
-2. **Look up.** The token string goes to the Heads Up Worker, which holds the CoinGecko key and calls the CoinGecko API.
-3. **Notify.** Heads Up posts a fact card as a notification. It states facts and never labels a token safe. An ambiguous ticker gets a list of candidates, never a guess.
-4. **Act.** Tap **Watch** to record the token with a devnet memo signed through Mobile Wallet Adapter. Tap **Exit** to sell a held token for USDC through Jupiter (mainnet).
+| Watch, signed on devnet | Activity: what was sent | Onboarding |
+|---|---|---|
+| <img src="docs/screenshots/watch-confirmed.png" width="240" alt="Watching. Devnet confirmed the note, with explorer link"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity screen listing mentions and every network request"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding steps: notifications, notification access, chat apps"> |
 
 ---
 
 ## Try it as a judge (emulator, about 3 minutes)
 
-**You need:** an Android emulator with a screen lock (PIN) set, and a test wallet: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet).
+**You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. Download `heads-up-<version>.apk` from [Releases](../../releases) and install it: `adb install -r heads-up-<version>.apk`.
-2. Open Heads Up and follow the onboarding:
-   1. **Allow notifications** (Android 13+).
-   2. **Notification access:** tap *Open settings* and turn on Heads Up.
-      - If Android says the setting is restricted (sideloaded apps on Android 13+), go to **Settings → Apps → Heads Up → ⋮ → Allow restricted settings**, then try again. The onboarding screen shows this step.
-   3. **Choose apps:** keep the defaults.
-   4. **Connect wallet:** pick Fake Wallet or Mock MWA. The app uses devnet by default.
-3. Tap **Send test notification**. A chat-style notification containing a real Solana token address appears. About 3 seconds later the **Heads Up card** follows, without any tap from you.
-4. Tap **Watch** on the card. The app opens and asks the wallet to sign a devnet memo `headsup:watch:<mint>`. Approve it, and an explorer link appears.
-5. Open **Activity**. The network log lists every string that left the phone: only token strings.
+1. **Install.** Download `heads-up-<version>.apk` from [Releases](../../releases). Either run `adb install heads-up-<version>.apk`, or open the APK in the emulator's Files/Downloads app.
+2. **Open Heads Up** and follow the five onboarding steps:
+   1. **Allow notifications.** Cards arrive as notifications.
+   2. **Turn on notification access** and switch on Heads Up.
+      - If you installed from a file, Android 13+ says **"App was denied access"** (a "restricted setting"). Tap **"Android says … Restricted setting?"** in the app: it shows the three steps (App info → ⋮ → **Allow restricted settings** → your PIN), with a button for each. `adb install` skips this step.
+   3. **Choose chat apps.** The defaults are fine; Messages is on.
+   4. **Connect a wallet** (optional now; Watch will ask anyway).
+   5. **Try it: Send test notification.** A message from "Alpha Calls (test)" mentions a real token (WIF). About a second later the **Heads Up card** appears under it, with no tap from you.
+3. **Tap the card**, then **Watch**. Approve in the wallet (authorize, then sign). Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
+4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
-> A real chat test: send yourself a message containing a token address from a second account in Telegram, with message previews turned on.
+To try a `$TICKER`, send a message such as `$BONK` from another app you switched on: you get "2 tokens called $BONK" and choose one yourself.
+
+We timed this path from a fresh install at **2 min 4 s to the first card** and **2 min 42 s to a confirmed Watch**, including the restricted-settings detour ([CP4](docs/checkpoints/CP4.md)).
 
 ---
 
-## Setup for developers
+## How it works
 
-The full guide, including Android Studio, the emulator and the wallets, is [docs/SETUP.md](docs/SETUP.md). Short version:
-
-```bash
-# 1. Prerequisites: Node 20+, Android Studio (SDK + emulator), JDK 17 (bundled with Android Studio)
-npx -y solana-mobile@latest doctor
-
-# 2. App
-cd app
-npm install
-cp ../.env.example .env            # set EXPO_PUBLIC_WORKER_URL
-npm run android                    # custom dev build (Expo Go is not supported: MWA uses native modules)
-
-# 3. Worker
-cd ../worker
-npm install
-cp .dev.vars.example .dev.vars     # set CG_PRO_API_KEY
-npx wrangler dev                   # local Worker on http://localhost:8787
-
-# Emulator → local Worker: use http://10.0.2.2:8787 as EXPO_PUBLIC_WORKER_URL
+```
+Chat app notification ──► HeadsUpListener (Kotlin, on device, works with the app closed)
+                            │  switched-on app? → read text in memory → find mints / $TICKERs
+                            │  drop the text → dedupe (one card per token per hour)
+                            ▼
+                         token string only ──► Heads Up Worker (Cloudflare) ──► CoinGecko API
+                            ▲                                          │
+                            └───────────── fact card JSON ◄────────────┘
+                            ▼
+              Heads Up notification: "$WIF · Liquidity $3.2M"
+              "Pool 3.1 y old · Issuer can't mint more or freeze tokens · Top 10 hold 45%"
+              [Details] [Watch]  →  card screen → Watch → wallet signs (Mobile Wallet Adapter)
 ```
 
-Release APK: see [docs/SETUP.md#release-apk](docs/SETUP.md#release-apk).
-
----
-
-## Environment variables
-
-See [.env.example](.env.example) (app) and [worker/.dev.vars.example](worker/.dev.vars.example) (Worker).
-
-| Variable | Where | Purpose |
-|---|---|---|
-| `EXPO_PUBLIC_WORKER_URL` | app (build time) | The only backend URL inside the APK |
-| `EXPO_PUBLIC_DEFAULT_CLUSTER` | app | `devnet` (default) or `mainnet` |
-| `EXPO_PUBLIC_MAINNET_RPC_URL` | app | RPC for mainnet mode (Exit) |
-| `CG_PRO_API_KEY` | Worker secret | CoinGecko Analyst key. **Never in the APK.** |
-| `JUP_API_KEY` | Worker secret (optional) | Jupiter key; keyless works at 0.5 requests/s |
+1. **Detect.** A Kotlin `NotificationListenerService` reads notifications only from the chat apps you switch on. It finds Solana addresses (base58 that decodes to 32 bytes) and `$TICKER`s, then drops the message text.
+2. **Look up.** Only the token string goes to the Heads Up Worker, which holds the CoinGecko key, calls CoinGecko and caches the card for an hour.
+3. **Notify.** Heads Up posts the facts as a notification. A `$TICKER` shared by several tokens gets a list of candidates, never a guess.
+4. **Watch.** The app asks the Worker to prepare a memo transaction, your wallet signs it through Mobile Wallet Adapter, the Worker checks its exact shape and adds the fee payer's signature, and the app sends it to devnet ([ADR-008](docs/DECISIONS.md)).
 
 ---
 
 ## How Coingecko API is used
 
-Every card is built from CoinGecko data, and the key lives only in the Worker. Each card and data screen shows **"Data by CoinGecko API"**.
+Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key lives only in the Worker as a secret and is never in the app. Every screen and notification that shows data says **"Data by CoinGecko API"**.
 
-| Endpoint | What Heads Up uses it for | Plan |
-|---|---|---|
-| `GET /onchain/networks/solana/tokens/{address}/info` | Card facts: mint authority, freeze authority, `is_honeypot`, top-10 holder share, `gt_score` | Paid |
-| `GET /onchain/networks/solana/tokens/{address}/pools` | Liquidity (`reserve_in_usd`), pool age (`pool_created_at`), 24 h change and price, top pool | Demo+ |
-| `GET /onchain/search/pools?query={ticker}&network=solana` | Turns a `$TICKER` into up to 3 Solana candidates ranked by liquidity (never auto-picked) | Demo+ |
-| `GET /onchain/wallets/{address}/balances?networks=solana` | "You hold $340 of this" when you opt in to personalised cards | Analyst |
-| `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour` | 24 h price chart on the Details screen | Demo+ |
-| `GET /onchain/networks/solana/pools/{pool}/liquidity_events` | Recent liquidity removals on Details (PumpSwap and Meteora DAMM v2 pools only) | Analyst |
+| Endpoint | What Heads Up uses it for |
+|---|---|
+| `GET /onchain/networks/solana/tokens/{address}/info` | Name and symbol, mint authority, freeze authority, honeypot flag, top-10 holder share |
+| `GET /onchain/networks/solana/tokens/{address}/pools` | Liquidity (`reserve_in_usd`), pool age (`pool_created_at`), price, 24 h change, number of pools |
+| `GET /onchain/search/pools?query={ticker}&network=solana` | Turns a `$TICKER` into Solana candidates with liquidity, pool age and whether CoinGecko lists the coin; ranked, never auto-picked |
 
-**Caching:** cards are cached per token for 1 hour, so a token posted in ten groups costs one lookup. Wallet balances are cached for 10 minutes. See [docs/API.md](docs/API.md).
+**Caching:** a card is cached per token for 1 hour in Workers KV, so a token posted in ten groups costs one lookup. The two token calls run in parallel with a 2 s timeout each. Details: [docs/API.md](docs/API.md).
 
 ---
 
 ## How Solana Mobile is used
 
-- **Built from the official template:** `npx solana-mobile@latest create --template expo-kit-minimal` (Expo, React Native, `@solana/kit`, Seeker Connect).
-- **Mobile Wallet Adapter (Seeker Connect):** connect, sign and send the devnet **Watch** memo, and sign Jupiter swap transactions for **Exit**. Keys stay in the wallet (Seed Vault on Seeker); the app never sees them.
-- **Phone-only capability:** Android `NotificationListenerService` in a custom Kotlin Expo module. That's why Heads Up works passively. It couldn't exist as a web app.
-- **Seeker:** designed for the phone where crypto people already live in group chats. The dApp Store config is prepared (`dapp-store/`).
-- **Judge path:** works on an emulator with Fake Wallet or Mock MWA on devnet.
+- **Official template:** created with `npx solana-mobile@latest create` (template `expo-kit-minimal`: Expo, React Native, `@solana/kit`, Seeker Connect).
+- **Mobile Wallet Adapter (Seeker Connect):** connect, and sign the **Watch** memo transaction. Keys stay in the wallet (Seed Vault on Seeker); the app never sees them, and Watch moves no funds.
+- **Deployed on devnet:** each Watch is a real devnet transaction: the user's wallet signs, and the Worker pays the fee from a devnet-only sponsor account.
+- **Phone-only capability:** an Android `NotificationListenerService` in a custom Kotlin Expo module does detection, lookup and the card notification natively, so cards arrive even when the app is closed. This couldn't exist as a web app.
+- **Judge path:** works on an emulator with Fake Wallet or Mock MWA Wallet.
 
 ---
 
 ## Privacy
 
-- Notifications are read **only from apps you select**. Banking and two-factor apps are never on the list.
-- Detection runs **on the device**. The message text is held in memory for a few milliseconds and never logged, stored or sent.
-- Only the detected token string (and your public wallet address, if you opt in to "You hold this") is sent to the Worker.
-- The **Activity → Network log** screen shows every request the app made, so you can check this yourself.
+- Notifications are read **only from apps you switch on**. Banking and authenticator apps are never offered.
+- Detection runs **on the phone**. Message text is never logged, stored or sent.
+- Only the detected token string goes to the Worker. Watch also sends your public wallet address and the signed note.
+- **Activity** shows every request the app made, so you can check this yourself. **Clear data** deletes everything Heads Up stored.
 
-Full policy: [docs/PRIVACY.md](docs/PRIVACY.md).
+Full policy: [docs/PRIVACY.md](docs/PRIVACY.md), also in the app under Settings → Privacy policy.
 
 ---
 
-## Screenshots
+## Setup for developers
 
-| Card notification | Candidates | Details | Activity / network log |
-|---|---|---|---|
-| `docs/screenshots/card.png` | `docs/screenshots/candidates.png` | `docs/screenshots/details.png` | `docs/screenshots/activity.png` |
+The full guide (Android SDK, emulator, wallets, release signing, troubleshooting) is [docs/SETUP.md](docs/SETUP.md). Short version:
 
-*(Added before submission.)*
+```bash
+# Prerequisites: Node 20+, Android SDK + emulator, JDK 17
+npx -y solana-mobile@latest doctor
+
+# Worker (Cloudflare)
+cd worker
+npm install
+cp .dev.vars.example .dev.vars     # set CG_PRO_API_KEY (and DEVNET_FEE_PAYER_KEY for Watch)
+npx wrangler dev --ip 0.0.0.0      # http://localhost:8787 (the emulator reaches it as http://10.0.2.2:8787)
+npm test
+
+# App
+cd ../app
+npm install
+cp ../.env.example .env            # EXPO_PUBLIC_WORKER_URL
+npm run android                    # dev build (Expo Go can't load the native listener module)
+npm test
+
+# Release APK (signed with your key from ~/.gradle/gradle.properties)
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+```
+
+---
+
+## Environment variables
+
+Examples: [.env.example](.env.example) (app) and [worker/.dev.vars.example](worker/.dev.vars.example) (Worker).
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `EXPO_PUBLIC_WORKER_URL` | app, build time | The only backend URL inside the APK. Release builds allow HTTPS only. |
+| `CG_PRO_API_KEY` | Worker secret | CoinGecko API key. **Never in the APK.** |
+| `DEVNET_FEE_PAYER_KEY` | Worker secret | Devnet-only account that pays Watch fees. |
+| `HEADSUP_STORE_FILE`, `HEADSUP_STORE_PASSWORD`, `HEADSUP_KEY_ALIAS`, `HEADSUP_KEY_PASSWORD` | `~/.gradle/gradle.properties` | Release signing. Without them, release builds are signed with the debug key. |
 
 ---
 
 ## Project structure
 
 ```
-heads-up/
-├─ app/                        # Expo app (from npx solana-mobile@latest create, template expo-kit-minimal)
-│  ├─ app/                     # expo-router screens: onboarding, home, card/[token], activity, settings
-│  ├─ components/              # UI + seeker-wallet-provider (from template, extended)
-│  ├─ features/                # cards, watch, exit, onboarding
-│  └─ modules/headsup-listener/  # local Expo module (Kotlin): listener, detector, fetcher, notifier
-├─ worker/                     # Cloudflare Worker: CoinGecko proxy, card builder, Jupiter proxy
-├─ corpus/messages.jsonl       # labelled test messages for the detector
-├─ docs/                       # PRD, TRD, architecture, plan, API, tests, setup, submission
-├─ CLAUDE.md                   # instructions for coding agents
+.
+├─ app/                          Expo app (from npx solana-mobile@latest create, template expo-kit-minimal)
+│  ├─ app/                       screens: onboarding, home, card/[token], activity, settings, privacy
+│  ├─ components/                UI, setup steps, Watch sheet, Seeker wallet provider
+│  ├─ lib/                       Worker client, Watch flow, storage (with tests)
+│  ├─ modules/headsup-listener/  local Expo module (Kotlin): listener, detector, card fetcher, notifier
+│  ├─ plugins/                   config plugins: debug-only network config, release signing
+│  └─ e2e/                       emulator tests: Fake Wallet, judge path, TalkBack tools
+├─ worker/                       Cloudflare Worker: CoinGecko card builder, Watch prepare/co-sign
+├─ corpus/messages.jsonl         labelled test messages for the detector
+├─ docs/                         PRD, TRD, architecture, API, tests, setup, privacy, decisions, checkpoints
 └─ .env.example
 ```
 
@@ -176,17 +181,15 @@ heads-up/
 
 | Doc | What's in it |
 |---|---|
-| [docs/PRD.md](docs/PRD.md) | Product requirements: problem, users, scope, success metrics |
-| [docs/TRD.md](docs/TRD.md) | Technical requirements: functional, non-functional, interfaces |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, sequence diagrams, threat model |
-| [docs/DETECTION_SPEC.md](docs/DETECTION_SPEC.md) | Exact detection, validation, dedupe and flood-control rules |
-| [docs/API.md](docs/API.md) | Worker API contract, CoinGecko and Jupiter calls |
-| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Milestones, day-by-day plan to 15 Dec, task checklist |
-| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Unit, instrumented, privacy, release and judge-path tests |
-| [docs/SETUP.md](docs/SETUP.md) | Dev environment, emulator, wallets, AI tools, release build |
-| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Hackathon checklist, demo video script, judge path |
-| [docs/PRIVACY.md](docs/PRIVACY.md) | Privacy policy for notification access |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, threat model |
+| [docs/API.md](docs/API.md) | Worker API contract and CoinGecko calls |
+| [docs/DETECTION_SPEC.md](docs/DETECTION_SPEC.md) | Detection, validation, dedupe and flood-control rules |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records |
+| [docs/SETUP.md](docs/SETUP.md) | Dev environment, emulator, wallets, release build, troubleshooting |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | Privacy policy for notification access |
+| [docs/TEST_PLAN.md](docs/TEST_PLAN.md) and [docs/checkpoints/](docs/checkpoints/) | Test plan and the evidence for each checkpoint |
+| [docs/PRD.md](docs/PRD.md), [docs/TRD.md](docs/TRD.md) | Product and technical requirements |
+| [docs/PROTOTYPES.md](docs/PROTOTYPES.md) | Build plan by prototype and checkpoint |
 
 ## License
 
