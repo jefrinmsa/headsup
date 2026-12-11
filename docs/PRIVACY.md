@@ -1,48 +1,52 @@
 # Heads Up: Privacy Policy
 
-*Last updated: 11 Dec 2026*
+*Last updated: 11 Dec 2026 · applies to version 1.0.0*
 
-Heads Up asks for **notification access**, which is a sensitive permission. This page explains exactly what we do with it.
+Heads Up asks for **notification access**, which is a sensitive permission. This page explains exactly what it does with it. The same policy is in the app under **Settings → Privacy policy**.
 
 ## What Heads Up reads
 
-- Only notifications from the chat apps **you turn on** in Heads Up (for example Telegram, WhatsApp, Discord, X, Signal). Banking and authenticator apps are never offered.
+- Only notifications from the chat apps **you switch on** in Heads Up (Telegram, Telegram X, WhatsApp, WhatsApp Business, Discord, X, Signal, Slack, Messages). Other apps are ignored. Banking and authenticator apps are never offered.
 - From those notifications, Heads Up reads the visible text in memory to look for Solana token addresses and `$TICKER` symbols.
 
 ## What happens to the message text
 
 - It is processed **on your phone**, for a few milliseconds, to find token strings.
-- It is **never stored, never logged and never sent anywhere**: not to our server, not to CoinGecko, not to anyone.
+- It is **never stored, never logged and never sent anywhere**: not to the Heads Up server, not to CoinGecko, not to anyone.
 - The sender's name and the chat name are never stored or sent.
 
 ## What leaves your phone
 
 | Data | Sent to | Why |
 |---|---|---|
-| The detected token string (an address or `$TICKER`) | Heads Up server (Cloudflare Worker), which queries CoinGecko | To build the fact card |
-| Your public wallet address, **only if you turn on "Personalise cards"** | Heads Up server → CoinGecko | To show "You hold $X of this" |
-| Transactions you approve in your wallet | Solana network, Jupiter (for swaps) | To perform the action you chose |
+| The detected token string (an address or `$TICKER`) | Heads Up server (a Cloudflare Worker), which asks CoinGecko | To build the fact card |
+| **Watch only:** the token address, your public wallet address and the note your wallet signed | Heads Up server, then Solana **devnet** | To pay the devnet fee and record the note `headsup:watch:<token>` |
 
-**Activity → Network log** in the app shows every request Heads Up made, so you can check this list yourself.
+Like any website, the server's host (Cloudflare) handles your IP address to deliver requests. **Activity** in the app lists every request Heads Up made, so you can check this table yourself.
 
-## What we store
+## What is stored
 
-- **On your phone:** detected tokens (token, source app, time), the network log, your app choices and your watchlist. Clear it any time in Settings → Clear data, or by uninstalling.
-- **On our server:** cached CoinGecko facts per token (1 hour) and wallet balances (10 minutes, keyed by public address). No accounts, no message content and no device identifiers. Push registration is an optional, future feature that would store a push token only after you opt in.
+- **On your phone:** detected tokens (token, source app, time, whether a card was shown), the network log, your app choices and your watch list. Delete it any time with **Activity → Clear data**, or by uninstalling.
+- **On the Heads Up server:** CoinGecko facts per token, cached for up to 1 hour, with no record of who asked. For Watch, a counter per wallet address for up to 2 hours and a daily total, to limit abuse. No accounts, no message content, no device identifiers.
+- **On Solana devnet:** a Watch note is a public transaction, like everything on a blockchain.
 
 ## Keys and funds
 
-Heads Up never sees your private keys. Every transaction is signed in your wallet app (Seed Vault on Seeker) through Mobile Wallet Adapter, and only after you approve it.
+Heads Up never sees your private keys. A Watch note is signed in your wallet app (Seed Vault on Seeker) through Mobile Wallet Adapter, and only after you approve it. The Heads Up server pays the devnet fee; the note moves no funds.
 
 ## Your controls
 
 - Turn notification access off at any time: Android Settings → Notifications → Device & app notifications.
-- Turn individual chat apps off in Heads Up → Settings.
-- Turn off "Personalise cards" to stop sending your wallet address.
+- Turn individual chat apps on or off in Heads Up → Settings.
+- Disconnect your wallet in Heads Up → Settings.
+
+## Not yet in this version
+
+"Show what I hold" (sending your wallet address with lookups to show your balance) is a switch in Settings but does nothing yet; it stays off by default. If a later version adds it, or adds swaps, this policy will be updated first.
 
 ## Not advice
 
-Heads Up shows market facts from CoinGecko. It does not say whether a token is safe and does not recommend buying or selling.
+Heads Up shows market facts from CoinGecko. It doesn't judge tokens and doesn't tell anyone to trade.
 
 ## Contact
 
