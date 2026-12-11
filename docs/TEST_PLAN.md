@@ -1,0 +1,54 @@
+# Heads Up: Test Plan
+
+| Level | Tooling | Runs |
+|---|---|---|
+| Unit (Kotlin) | JUnit via `./gradlew :headsup-listener:testDebugUnitTest` | Every commit touching the module |
+| Unit (Worker) | Vitest | Every Worker commit |
+| Unit (app) | Vitest (template setup) | Every app commit |
+| Instrumented / manual | Emulator + adb + Fake Wallet / Mock MWA | Each gate |
+| Release | Release APK on a clean emulator | Before publishing |
+| Real device | Physical Android phone (or Seeker) + Telegram | Before the video |
+
+## Test cases
+
+| ID | Level | Case | Steps | Expected | Req |
+|---|---|---|---|---|---|
+| T1 | Unit (Kotlin) | Detector on corpus | Run `DetectorCorpusTest` over `corpus/messages.jsonl` | Every line matches `expect`. **0 false positives; ≥ 98% recall** on valid mints. | FR-L4 |
+| T2 | Unit (Kotlin) | Base58 strings of 32–44 characters that don't decode to 32 bytes | Corpus negatives + generated cases | Rejected | FR-L4 |
+| T3 | Unit (Kotlin) | Dedupe + flood | Fake clock: same mint ×5 in 60 min; 6 different mints in 10 s from one package | 1 emit; 3 immediate + 3 queued (drained next minute) | FR-L5, L6 |
+| T4 | Instrumented | Latency | `adb shell cmd notification post` with a cached mint, ×20 | Card notification ≤ 3 s p95 (`card_latency_ms`); uncached ≤ 5 s | NFR-1 |
+| T5 | Instrumented | Non-allowlisted package | Remove the shell from the allowlist (or use a release build) and post | No mention, no request | FR-L2 |
+| T6 | Privacy | Only token strings leave the phone | Run T4. Check that `network_log` queries match `^token=[^&]+(&wallet=[^&]+)?$`. Check Worker logs (dev) for request URLs. Grep the Kotlin code for `Log.` calls with text variables. | Only `token` (+ optional `wallet`); no text anywhere | NFR-2 |
+| T7 | Worker | Ticker candidates | `curl /v1/card?token=%24WIF` | `type: candidates`, ≤ 3, sorted by liquidity, no auto-pick | FR-W3 |
+| T8 | Wallet | Watch via Fake Wallet / Mock MWA | Card → Watch → approve | Devnet memo `headsup:watch:<mint>` confirmed; explorer link opens; watchlist updated | FR-A5 |
+| T9 | Wallet (P1) | Exit on mainnet (small) | Mainnet mode, hold a small amount of a liquid token, card → Exit → approve | Swap lands; signature and explorer link; USDC received | FR-A10 |
+| T10 | E2E (judge path) | Fresh emulator, release APK | Wipe → install → onboarding (notifications, notification access incl. restricted settings, apps, connect wallet) → test notification → Watch → Activity | First card < 3 min from first launch; every step works without adb | G3 |
+| T11 | Release | No key in the APK | Unzip; grep `CG-` and the literal key | No match | C-5 |
+| T12 | Device | Real chat | Second Telegram account sends a mint to the test phone (previews on), phone locked | Card appears without touching the phone | G1 |
+| T13 | Worker | Validation | Unknown param, bad token, body on GET, 45-char base58 | 400 each | FR-W1 |
+| T14 | Worker | Forbidden words | Card builder over fixtures | No line contains safe/legit/scam/rug/buy/sell/moon/recommend | API §3 |
+| T15 | Worker | Cache | Two identical requests | 1st `cache: miss`, 2nd `hit`; `/health` counters update | FR-W4 |
+| T16 | Worker | CoinGecko failure | Mock 429/timeout | 200 `type: error` with `retry_after_s` | FR-W5 |
+| T17 | App | Deep links | `adb shell am start -a android.intent.action.VIEW -d "headsup://card/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?action=watch"` | Details opens with the Watch sheet | FR-A4 |
+| T18 | App | Invalid deep link | `headsup://card/notatoken` | Friendly "Invalid token" screen; no request sent | Threat model |
+| T19 | Instrumented | Listener after swipe-away | Swipe the app away from recents; post a notification | Card still appears (native pipeline) | ADR-001 |
+| T20 | Instrumented | Permission denied paths | Deny POST_NOTIFICATIONS; disable the listener | Home shows a clear fix-it state for each | FR-C6, FR-L10 |
+| T21 | App | Attribution | Visit Home, card, candidates, details | "Data by CoinGecko API" visible on each | FR-A8 |
+| T22 | Unit (app) | `lib/worker.ts` parsing | Fixtures for each card type | Typed objects; unknown type → error state | FR-A4 |
+
+## Fixtures
+
+- `corpus/messages.jsonl`: detector cases (synthetic text only).
+- `worker/test/fixtures/*.json`: recorded CoinGecko responses (info, pools, search pools, balances) for one liquid token, one fresh token with freeze authority, and one unknown address. Record them once with the Analyst key and strip nothing sensitive (they're public market data).
+
+## Gate checklist
+
+| Gate | Tests that must pass |
+|---|---|
+| G1 | Manual adb post → mention row |
+| G2 | T1, T2, T3 |
+| G3a | T7, T13, T14, T15, T16 |
+| G3 | T4 (cached), T17, T19 |
+| G4 | T8, T10 (debug build), T20, T21 |
+| G5 | T10 (release from GitHub), T11, T6 |
+| Pre-video | T12 |

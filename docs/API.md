@@ -1,0 +1,204 @@
+# Heads Up: API Contract
+
+| | |
+|---|---|
+| Version | 1.0 (11 Dec 2026) |
+| Base URL (prod) | `https://headsup-worker.<account>.workers.dev` |
+| Base URL (dev) | `http://localhost:8787`, which is `http://10.0.2.2:8787` from the emulator |
+| Auth | None (public, read-only, rate-limited). All secrets stay in the Worker. |
+
+Contents:
+1. [Worker endpoints](#1-worker-endpoints)
+2. [Response schemas](#2-response-schemas)
+3. [Card building rules](#3-card-building-rules)
+4. [CoinGecko calls](#4-coingecko-calls)
+5. [Jupiter calls](#5-jupiter-calls)
+6. [Errors and limits](#6-errors-and-limits)
+
+---
+
+## 1. Worker endpoints
+
+| Method | Path | Query / body | Response | Pri |
+|---|---|---|---|---|
+| GET | `/v1/card` | `token` (mint or `$TICKER`, required), `wallet` (optional, base58 32-byte) | `Card` \| `Candidates` \| `Unknown` \| `ErrorCard` | P0 |
+| GET | `/health` | none | `{ ok, cg_ok, cache_hits, cache_misses, version }` | P0 |
+| GET | `/v1/token/:mint/details` | none | `Details` | P1 |
+| GET | `/v1/quote/exit` | `mint`, `amount` (raw integer, token base units), `taker` | `ExitQuote` | P1 |
+| POST | `/v1/execute` | `{ signedTransaction: base64, requestId: string }` | `{ status, signature, error? }` | P1 |
+| POST | `/v1/devices` | `{ fcmToken, wallet? }` | `{ ok }` | P2 |
+| DELETE | `/v1/devices/:fcmToken` | none | `{ ok }` | P2 |
+
+**Validation (all endpoints):**
+- Unknown query parameters cause **400**. GET requests with a body cause **400**.
+- `token`: matches the mint rule (base58, 32–44 characters, decodes to 32 bytes) or the ticker rule (`^\$[A-Za-z][A-Za-z0-9]{1,9}$`).
+- `wallet`, `taker` and `mint`: mint rule.
+- `amount`: `^[0-9]{1,20}$`.
+- Query values are never logged in production. Logs hold the path, status and duration only.
+
+## 2. Response schemas
+
+```ts
+type Attribution = { text: "Data by CoinGecko API"; url: "https://www.coingecko.com/en/api" };
+
+type Fact = { key: string; label: string; value: string | number | boolean | null };
+
+type Card = {
+  type: "card";
+  token: string;                 // mint
+  symbol: string | null;
+  name: string | null;
+  facts: {
+    liquidity_usd: number | null;      // top pool reserve_in_usd
+    pool_age_hours: number | null;     // now − top pool pool_created_at
+    price_usd: number | null;
+    change_24h_pct: number | null;
+    mint_authority: boolean | null;    // true = issuer can mint more
+    freeze_authority: boolean | null;  // true = issuer can freeze
+    top10_pct: number | null;          // holders.distribution_percentage.top_10 (Beta)
+    honeypot: "yes" | "no" | "unknown";
+    gt_score: number | null;
+    pools_count: number;
+    top_pool: { address: string; dex: string | null } | null;
+  };
+  lines: string[];               // plain-language, warnings first (see §3)
+  held?: { amount: number; value_usd: number | null };   // only when wallet given and token held
+  attribution: Attribution;
+  fetched_at: string;            // ISO time of CoinGecko fetch (cache time)
+  cache: "hit" | "miss";
+};
+
+type Candidates = {
+  type: "candidates";
+  token: string;                 // "$WIF"
+  candidates: Array<{ mint: string; symbol: string; name: string | null;
+                      liquidity_usd: number | null; pool_age_hours: number | null }>;   // ≤ 3, by liquidity
+  attribution: Attribution; fetched_at: string; cache: "hit" | "miss";
+};
+
+type Unknown = { type: "unknown"; token: string; message: string; attribution: Attribution };
+
+type ErrorCard = { type: "error"; token: string; message: string; retry_after_s?: number };
+
+type Details = Card & {
+  pools: Array<{ address: string; dex: string | null; liquidity_usd: number | null; volume_24h_usd: number | null; created_at: string | null }>;
+  ohlcv_1h: Array<[ts: number, o: number, h: number, l: number, c: number, v: number]>;   // last 24
+  liquidity_events: "unavailable" | Array<{ kind: "add" | "remove"; usd: number | null; at: string; tx: string }>;
+};
+
+type ExitQuote = {
+  inAmount: string; outAmount: string; outUsd: number | null; priceImpactPct: number | null;
+  feeBps: number | null; requestId: string; transaction: string | null;   // base64; null when no route
+  router: string | null;
+};
+```
+
+### Example: card
+
+```json
+{
+  "type": "card",
+  "token": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  "symbol": "WIF",
+  "name": "dogwifhat",
+  "facts": {
+    "liquidity_usd": 4210000, "pool_age_hours": 17520, "price_usd": 1.23, "change_24h_pct": -3.1,
+    "mint_authority": false, "freeze_authority": false, "top10_pct": 31.2, "honeypot": "no",
+    "gt_score": 87.5, "pools_count": 12, "top_pool": { "address": "…", "dex": "raydium" }
+  },
+  "lines": ["Liquidity $4.2M", "Pool 2 y old", "Top 10 hold 31%", "−3.1% in 24 h"],
+  "attribution": { "text": "Data by CoinGecko API", "url": "https://www.coingecko.com/en/api" },
+  "fetched_at": "2026-12-12T10:00:00Z",
+  "cache": "hit"
+}
+```
+
+*(Values are illustrative.)*
+
+## 3. Card building rules
+
+**Top pool:** the pool with the highest `reserve_in_usd` among `tokens/{mint}/pools`.
+
+**Plain lines,** in this order (warnings first, at most 5):
+
+| Condition | Line |
+|---|---|
+| `honeypot == "yes"` | "Flagged as a honeypot (may not be sellable)" |
+| `freeze_authority == true` | "Issuer can freeze tokens" |
+| `mint_authority == true` | "Issuer can mint more tokens" |
+| `liquidity_usd < 25,000` | "Only $X can be traded" |
+| always | "Liquidity $X" (if not already shown) |
+| `pool_age_hours < 24` | "Pool N h old"; otherwise "Pool N d old" or "N y old" |
+| `top10_pct ≥ 50` | "Top 10 hold N%" (shown in any case, but first if ≥ 50) |
+| `change_24h_pct` present | "±N% in 24 h" |
+
+**Notification mapping (CardNotifier):**
+- Title: `"$SYMBOL · Liquidity $X"`, or `"<prefix>… · Liquidity $X"` when there's no symbol.
+- Text: `lines[1..3]` joined with `" · "`.
+- Big text: all lines.
+- If held: prefix the text with `"You hold $V · "`.
+- Subtext: `"Data by CoinGecko API · from <App>"`.
+
+**Forbidden words** in any line: safe, legit, scam, rug, buy, sell, moon, recommend. A Worker unit test checks this.
+
+**Formatting:** USD uses compact notation ($6.1k, $4.2M). Percentages have 0 decimals when ≥ 10 and 1 decimal otherwise.
+
+**Pool fallback (P1):** if `tokens/{addr}/info` returns 404 *and* `tokens/{addr}/pools` is empty, try `pools/{addr}`, because people paste pair addresses from DEX screeners. If that finds a pool, build the card for its base token and add the line "Pool address. Showing its token".
+
+## 4. CoinGecko calls
+
+**Base:** `https://pro-api.coingecko.com/api/v3`. **Header:** `x-cg-pro-api-key: $CG_PRO_API_KEY`. **Timeout:** 2 s. **Plan:** Analyst (complimentary for the hackathon until 31 Dec).
+
+| Use | Request | Fields used | Cache |
+|---|---|---|---|
+| Token facts | `GET /onchain/networks/solana/tokens/{mint}/info` | `attributes.symbol`, `name`, `mint_authority`, `freeze_authority`, `is_honeypot`, `holders.distribution_percentage.top_10` (holders data is **Beta**), `gt_score` | `card:<mint>` 1 h |
+| Liquidity, age, change | `GET /onchain/networks/solana/tokens/{mint}/pools` | `data[].attributes.address`, `reserve_in_usd`, `pool_created_at`, `price_change_percentage.h24`, `base_token_price_usd`, `volume_usd.h24`; `relationships.dex.data.id` | same |
+| Ticker candidates | `GET /onchain/search/pools?query={TICKER}&network=solana&include=base_token` | `data[].attributes.reserve_in_usd`, `pool_created_at`; `relationships.base_token.data.id` (`solana_<mint>`); `included[].attributes.symbol`, `name` | `cands:<TICKER>` 1 h |
+| "You hold this" (P1) | `GET /onchain/wallets/{wallet}/balances?networks=solana` | `balances[]`: token address, `balance`, `value_usd` (null when unpriced) | `bal:<wallet>` 10 min |
+| Chart (P1) | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour?limit=24` | `ohlcv_list` | `ohlcv:<pool>` 10 min |
+| Liquidity removals (P1) | `GET /onchain/networks/solana/pools/{pool}/liquidity_events` | `kind`, amounts in USD, `tx_hash`, `block_timestamp` | `liq:<pool>` 5 min |
+| Pool fallback (P1) | `GET /onchain/networks/solana/pools/{addr}` | `relationships.base_token.data.id` | `card:<addr>` 1 h |
+
+> **Liquidity events coverage:** on Solana they cover **PumpSwap and Meteora DAMM v2 only** (history from May 2026). Other DEXes return 400. The Worker calls the endpoint only when the top pool's DEX id is one of those two (check the exact DEX ids with a live call) and returns `"unavailable"` otherwise.
+
+> **Check field names** against the CoinGecko MCP or docs MCP before coding. The search pools `include` parameter and the response shape of the wallet balances endpoint are the two to check first.
+
+**Credit estimate (hackathon):**
+- 2 calls per new mint card and 1 per new ticker, cached for 1 h.
+- Development plus demo is under 5,000 calls.
+
+### Example requests
+
+```bash
+CG="https://pro-api.coingecko.com/api/v3"; H="x-cg-pro-api-key: $CG_PRO_API_KEY"
+curl -s "$CG/onchain/networks/solana/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm/info" -H "$H"
+curl -s "$CG/onchain/networks/solana/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm/pools" -H "$H"
+curl -s "$CG/onchain/search/pools?query=WIF&network=solana&include=base_token" -H "$H"
+curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
+```
+
+## 5. Jupiter calls (P1, mainnet)
+
+**Base:** `https://api.jup.ag/swap/v2`. Keyless requests are limited to **0.5 requests per second**. Set `JUP_API_KEY` (header `x-api-key`) for more.
+
+| Step | Request | Notes |
+|---|---|---|
+| Quote + transaction | `GET /order?inputMint={mint}&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount={raw}&taker={wallet}` | Without `taker` it returns a quote only (`transaction: null`). Slippage is set by Jupiter's estimator. The response includes `requestId`, `inAmount`, `outAmount`, `feeBps` and price impact. |
+| Execute | `POST /execute` with body `{ "signedTransaction": "<base64>", "requestId": "<id>" }` | Jupiter lands it (priority fee and polling handled) and returns status and signature |
+
+**App side:**
+1. Decode the base64 transaction to bytes.
+2. Call `signTransactions([bytes])` through the extended wallet provider (`SeekerConnect.signTransactions`).
+3. Base64-encode the signed bytes and POST them to the Worker's `/v1/execute`.
+
+## 6. Errors and limits
+
+| Status | When | Body |
+|---|---|---|
+| 200 | Success, including `unknown` and `error` card types (the app always gets a renderable card) | Card types above |
+| 400 | Validation failure | `{ "error": "invalid_token" \| "unknown_param" \| … }` |
+| 429 | Over 60 requests/min per IP | `{ "error": "rate_limited", "retry_after_s": n }` |
+| 502 | Upstream (Jupiter) failure on quote or execute | `{ "error": "upstream", "detail": "…" }` |
+
+- **CoinGecko failures** on `/v1/card` return 200 with `{ type: "error", message: "Couldn't load facts", retry_after_s }`, so a notification can still be shown.
+- **Timeouts:** CoinGecko 2 s per call (calls run in parallel); Jupiter 5 s.

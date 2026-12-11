@@ -1,0 +1,117 @@
+# Heads Up: Architecture Decision Records
+
+Format: context → decision → consequences. Add new ADRs at the end. Don't rewrite accepted ones; supersede them.
+
+---
+
+## ADR-001: Detect → fetch → notify runs natively in Kotlin
+
+**Status:** accepted (11 Dec 2026). This supersedes the dossier's flow, where the listener emitted to JS and JS fetched the card.
+
+**Context:**
+- Android binds a `NotificationListenerService` independently of the React Native runtime.
+- When the user swipes the app away, or after a reboot, the JS runtime isn't running.
+- A JS-based fetch would silently miss exactly the moment Heads Up exists for.
+
+**Decision:** the listener service runs the whole passive pipeline in Kotlin:
+1. Detector and Dedupe.
+2. OkHttp call to the Worker.
+3. NotificationCompat card.
+4. SQLite log.
+
+JS only configures the native side, reads history, and handles screens and wallet actions.
+
+**Consequences:**
+- Cards work with the app closed (T19).
+- Some card-formatting logic lives in Kotlin. Keep it thin: the Worker sends ready-made `lines`, and Kotlin maps them to fields.
+- Wallet actions can't run from the notification itself, because MWA needs a foreground Activity. Notification actions therefore deep-link into the app.
+
+## ADR-002: Base template is `expo-kit-minimal`
+
+**Status:** accepted.
+
+**Context:**
+- The track requires starting from `npx solana-mobile@latest create`.
+- Templates include `expo-kit-minimal` (Expo, `@solana/kit`, Seeker Connect), `expo-kit-wallet`, `expo-web3js-*` and `kotlin-compose-minimal`.
+- The Solana Mobile docs recommend `@wallet-ui/react-native-kit` for new apps.
+
+**Decision:** use `expo-kit-minimal`, and extend its `seeker-wallet-provider.tsx` with `signTransactions` (Seeker Connect supports it) for Jupiter.
+
+**Consequences:**
+- Modern `@solana/kit`, a small surface, and template tests included.
+- We write the UI ourselves, with no UI kit.
+- `kotlin-compose-minimal` was rejected: it would make the listener simpler but would slow down UI work and lose the Expo toolchain.
+
+## ADR-003: Facts, not verdicts; candidates, not guesses
+
+**Status:** accepted.
+
+**Context:** a "safe" label creates liability, and a wrong verdict is worse than none. Tickers collide often (`$WIF` and copycats).
+
+**Decision:**
+- Cards show facts with plain-language lines.
+- The forbidden-words test enforces no verdict language.
+- A ticker always yields a candidates card (≤ 3, ranked by liquidity).
+
+**Consequences:** this is honest and defensible with judges. A ticker needs one extra tap before the user sees full facts.
+
+## ADR-004: CoinGecko access only through our Worker
+
+**Status:** accepted.
+
+**Context:** the track forbids shipping the API key in the APK. Caching across users also cuts credits and latency.
+
+**Decision:**
+- A Cloudflare Worker with the KV cache (1 h cards, 10 min balances) holds the key as a secret.
+- The app talks only to the Worker.
+- Jupiter is also proxied, so an optional key stays server-side.
+
+**Consequences:**
+- One more deployable.
+- The Worker is a public endpoint, so it needs strict validation and rate limiting.
+
+## ADR-005: Watch signs a devnet memo; Exit uses mainnet Jupiter
+
+**Status:** accepted.
+
+**Context:**
+- Judges use emulators with Fake Wallet or Mock MWA and no funds.
+- Jupiter swaps exist only on mainnet.
+
+**Decision:**
+- The judge path (Watch) signs `headsup:watch:<mint>` as a devnet memo.
+- Exit (P1) runs in mainnet mode, selected in Settings.
+
+**Consequences:**
+- The MWA signing path is always demonstrable.
+- The real-value action is shown in the video on a phone, not by judges.
+
+## ADR-006: Liquidity events only for covered DEXes
+
+**Status:** accepted.
+
+**Context:** CoinGecko liquidity events on Solana cover only PumpSwap and Meteora DAMM v2 (history from May 2026). Other DEXes return 400.
+
+**Decision:**
+- Details shows liquidity removals only when the top pool is on a covered DEX.
+- Otherwise it shows "not available for this DEX".
+- No P0 feature depends on liquidity events.
+
+**Consequences:** honest coverage, and no silent gaps.
+
+## ADR-007: Test notification from Heads Up itself, marked with an extra
+
+**Status:** accepted.
+
+**Context:**
+- Judges need a reliable trigger without a chat app.
+- The listener ignores its own package to avoid loops.
+
+**Decision:**
+- `postTestNotification()` posts a MessagingStyle notification with extra `headsup_test=true`.
+- The listener accepts its own notifications only with that extra.
+- Debug builds also accept `com.android.shell`, for `adb shell cmd notification post`.
+
+**Consequences:**
+- The judge path doesn't depend on Telegram.
+- The real-chat proof is the T12 video shot.

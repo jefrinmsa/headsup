@@ -1,0 +1,8 @@
+# Heads Up Worker local secrets. Copy to worker/.dev.vars (gitignored).
+# Production: npx wrangler secret put CG_PRO_API_KEY  (and JUP_API_KEY if used)
+
+# CoinGecko Pro API key (Analyst access from the Long Tail hackathon form).
+CG_PRO_API_KEY=
+
+# Optional Jupiter API key (x-api-key). Keyless works at 0.5 requests/second.
+JUP_API_KEY=
