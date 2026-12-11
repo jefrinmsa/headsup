@@ -91,7 +91,9 @@ t "onboarding shown"
 ftap 'text="Allow notifications"'; waitfor 'text="Allow"' 10; tap 'text="Allow"'
 waitfor 'Notifications allowed' 10; t "notifications allowed"
 ftap 'text="Turn on notification access"'; waitfor 'text="Allow notification access"' 10
-tap 'text="Allow notification access"'; sleep 1.5
+tap 'text="Allow notification access"'
+# Either Android's restricted-setting dialog or the access prompt follows; it can take a few seconds.
+for _ in $(seq 1 16); do if has 'App was denied access' || has 'Read your notifications'; then break; fi; sleep 0.5; done
 if has 'App was denied access'; then
   t "Android: App was denied access"
   tap 'text="OK"'; sleep 1; $A shell input keyevent BACK
