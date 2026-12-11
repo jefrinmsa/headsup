@@ -106,7 +106,7 @@ export function RestrictedSettingsGuide() {
       <Text style={ui.body}>
         2. Tap ⋮ (top right), then “Allow restricted settings”, and confirm with your screen lock.
       </Text>
-      <Text style={ui.body}>3. Come back here, tap “Turn on notification access” again and switch it on.</Text>
+      <Text style={ui.body}>3. Come back here, tap “Turn on notification access” below and switch it on.</Text>
       <Image
         source={require('@/assets/images/restricted-settings.png')}
         style={{ borderColor: colors.line, borderRadius: 8, borderWidth: 1, height: (w * 500) / 540, width: w }}
@@ -114,6 +114,12 @@ export function RestrictedSettingsGuide() {
         accessibilityLabel="Screenshot: Heads Up's App info screen with the ⋮ menu open, showing Allow restricted settings."
       />
       <Btn kind="secondary" title="Open app info" onPress={() => HeadsUpListener.openAppDetailsSettings()} />
+      {/* Repeated here: after App info, the user lands back on this guide with the first button scrolled away (CP4 4.1). */}
+      <Btn
+        testID="open-access-after-guide"
+        title="Turn on notification access"
+        onPress={() => HeadsUpListener.openNotificationAccessSettings()}
+      />
     </View>
   )
 }
