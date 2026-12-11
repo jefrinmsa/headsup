@@ -1,0 +1,21 @@
+=== preflight ===
+  app:    com.headsup.seeker
+  wallet: com.solana.mobilewalletadapter.fakewallet
+  baseline: disconnected
+
+=== flows ===
+  PASS   connect binds an account
+  PASS   balance is read
+  PASS   sign message reports success
+  PASS   sign in reports success
+  PASS   cluster switches to testnet
+  PASS   cluster switches back to devnet
+  PASS   disconnect clears the account
+
+=== wallet-side failures ===
+  PASS   declined authorization (text="Connection declined")
+  PASS   wallet internal error (text="Something went wrong")
+  PASS   unsupported cluster (text="Something went wrong")
+  PASS   invalid payload (text="Something went wrong")
+
+=== 11 passed, 0 failed ===

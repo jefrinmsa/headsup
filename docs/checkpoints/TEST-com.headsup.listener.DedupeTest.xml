@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.headsup.listener.DedupeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-11T05:24:41.798Z" hostname="JEFRIN" time="0.092">
+  <properties/>
+  <testcase name="floodCapQueuesThenDrains" classname="com.headsup.listener.DedupeTest" time="0.075"/>
+  <testcase name="snapshotRestoresWindowAndPrunesOldEntries" classname="com.headsup.listener.DedupeTest" time="0.007"/>
+  <testcase name="capIsPerApp" classname="com.headsup.listener.DedupeTest" time="0.003"/>
+  <testcase name="sameTokenEmitsOncePerHour" classname="com.headsup.listener.DedupeTest" time="0.0"/>
+  <testcase name="queueDropsOldestBeyondTwenty" classname="com.headsup.listener.DedupeTest" time="0.004"/>
+  <testcase name="dedupeIsAcrossApps" classname="com.headsup.listener.DedupeTest" time="0.0"/>
+  <testcase name="testNotificationBypassesDedupeAndCap" classname="com.headsup.listener.DedupeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

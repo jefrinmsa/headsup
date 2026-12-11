@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.headsup.listener.DetectorCorpusTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-11T05:24:41.900Z" hostname="JEFRIN" time="0.17">
+  <properties/>
+  <testcase name="corpusMatchesExpectations" classname="com.headsup.listener.DetectorCorpusTest" time="0.17"/>
+  <system-out><![CDATA[corpus: 40 cases, mints found 20/20, false positives 0
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
