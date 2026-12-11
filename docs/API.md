@@ -72,7 +72,8 @@ type Candidates = {
   type: "candidates";
   token: string;                 // "$WIF"
   candidates: Array<{ mint: string; symbol: string; name: string | null;
-                      liquidity_usd: number | null; pool_age_hours: number | null }>;   // ≤ 3, by liquidity
+                      liquidity_usd: number | null; pool_age_hours: number | null;
+                      listed: boolean }>;   // ≤ 3; listed-on-CoinGecko first, then by liquidity
   attribution: Attribution; fetched_at: string; cache: "hit" | "miss";
 };
 
@@ -117,19 +118,29 @@ type ExitQuote = {
 
 ## 3. Card building rules
 
-**Top pool:** the pool with the highest `reserve_in_usd` among `tokens/{mint}/pools`.
+**Top pool:** the pool with the highest `reserve_in_usd` among `tokens/{mint}/pools`. It gives `liquidity_usd`, `pool_age_hours` and `top_pool`.
+
+**Price and 24 h change** come from the deepest pool where the token is the **base** side. `tokens/{mint}/pools` also returns pools where it is the quote token (e.g. "wifout / $WIF"), whose `price_change_percentage` describes the other token. If the token appears only as a quote, `price_usd` = `quote_token_price_usd` and `change_24h_pct` = null.
+
+**Ticker candidates:**
+- Group `search/pools` results by base token.
+- Keep only exact (case-insensitive, `$`-stripped) symbol matches.
+- Order: tokens with a CoinGecko coin page (`included[].attributes.coingecko_coin_id` not null → `listed: true`) first, then by deepest pool in the search results.
+- Why: search liquidity is pool-level and can favour copycats. On 11 Dec, `$BONK` ranked an unlisted `BonkUg9t…` ($1.7M) above the real `DezXAZ8z…` ($188k in the search results).
+- Every candidate is still returned. The user always chooses.
 
 **Plain lines,** in this order (warnings first, at most 5):
 
 | Condition | Line |
 |---|---|
-| `honeypot == "yes"` | "Flagged as a honeypot (may not be sellable)" |
+| `honeypot == "yes"` | "Flagged as a honeypot: you may not be able to exit" |
 | `freeze_authority == true` | "Issuer can freeze tokens" |
 | `mint_authority == true` | "Issuer can mint more tokens" |
 | `liquidity_usd < 25,000` | "Only $X can be traded" |
 | always | "Liquidity $X" (if not already shown) |
 | `pool_age_hours < 24` | "Pool N h old"; otherwise "Pool N d old" or "N y old" |
-| `top10_pct ≥ 50` | "Top 10 hold N%" (shown in any case, but first if ≥ 50) |
+| `top10_pct ≥ 50` | "Top 10 hold N%" (shown in any case, but with the warnings if ≥ 50) |
+| no pools | "No trading pools found" (warning) |
 | `change_24h_pct` present | "±N% in 24 h" |
 
 **Notification mapping (CardNotifier):**
@@ -139,7 +150,7 @@ type ExitQuote = {
 - If held: prefix the text with `"You hold $V · "`.
 - Subtext: `"Data by CoinGecko API · from <App>"`.
 
-**Forbidden words** in any line: safe, legit, scam, rug, buy, sell, moon, recommend. A Worker unit test checks this.
+**Forbidden words** in any line: safe, legit, scam, rug, buy, sell, moon, recommend, including inflections such as "selling" and "sellable". A Worker unit test checks this.
 
 **Formatting:** USD uses compact notation ($6.1k, $4.2M). Percentages have 0 decimals when ≥ 10 and 1 decimal otherwise.
 

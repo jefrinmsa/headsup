@@ -1,18 +1,12 @@
-/**
- * Welcome to Cloudflare Workers! This is your first worker.
- *
- * - Run `npm run dev` in your terminal to start a development server
- * - Open a browser tab at http://localhost:8787/ to see your worker in action
- * - Run `npm run deploy` to publish your worker
- *
- * Bind resources to your worker in `wrangler.jsonc`. After adding bindings, a type definition for the
- * `Env` object can be regenerated with `npm run cf-typegen`.
- *
- * Learn more at https://developers.cloudflare.com/workers/
- */
+// Heads Up Worker entrypoint. Only the default handler may be exported from this module.
+import { handle } from './app';
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
-		return new Response("Hello World!");
+	async fetch(request, env): Promise<Response> {
+		const started = Date.now();
+		const res = await handle(request, env, { fetch: (input, init) => fetch(input, init), now: () => Date.now() });
+		// Path, status and duration only: query values (tokens, wallets) are never logged.
+		console.log(JSON.stringify({ path: new URL(request.url).pathname, status: res.status, ms: Date.now() - started }));
+		return res;
 	},
 } satisfies ExportedHandler<Env>;

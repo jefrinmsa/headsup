@@ -1,0 +1,22 @@
+{
+ "data": {
+  "id": "solana_7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+  "type": "token",
+  "attributes": {
+   "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+   "name": "Test Frog",
+   "symbol": "$FROG",
+   "mint_authority": "yes",
+   "freeze_authority": "yes",
+   "is_honeypot": "yes",
+   "gt_score": 12.5,
+   "holders": {
+    "count": 40,
+    "distribution_percentage": {
+     "top_10": "72.4",
+     "rest": "27.6"
+    }
+   }
+  }
+ }
+}
