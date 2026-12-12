@@ -10,6 +10,8 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
+[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0)
+
 ---
 
 ## Contents
@@ -44,7 +46,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-1.0.0-rc2.apk` and its SHA-256 checksum from the [release candidate](../../releases/tag/v1.0.0-rc2). Open the APK in Files/Downloads to follow the same install path tested for the release.
+1. **Install.** Download `heads-up-1.0.0.apk` and its SHA-256 checksum from the [final release](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
@@ -57,7 +59,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 To try a `$TICKER`, send a message such as `$BONK` from another app you switched on: you get "2 tokens called $BONK" and choose one yourself.
 
-The RC2 fresh-install run reached the first card in **2 min 34 s**, including Android's restricted-settings prompts. Watch confirmed on the same APK after the emulator restarted. See the [release verification](docs/checkpoints/CP6.md).
+The tested fresh install reached the first card in **2 min 34 s**, including Android's restricted-settings prompts. The final APK has the same checksum and was also used for the demo recording. See the [verification record](docs/checkpoints/CP7.md).
 
 ---
 
