@@ -11,7 +11,7 @@ Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 | 3 | CoinGecko API is core | Every card comes from CoinGecko onchain endpoints | ✓ |
 | 4 | No CoinGecko key in the APK | Worker secret and [APK scan](checkpoints/CP7.md) | ✓ |
 | 5 | Deployed (devnet or mainnet) | Sponsored devnet memo (Watch) | ✓ |
-| 6 | APK published as a GitHub release | [`v1.0.0` and SHA-256](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0) | ✓ |
+| 6 | APK published as a GitHub release | [`v1.1.0` and SHA-256](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0) | ✓ |
 | 7 | Public repo with README sections: setup, `.env.example`, **How Coingecko API is used**, **How Solana Mobile is used**, screenshots | [README](../README.md) | ✓ |
 | 8 | "Data by CoinGecko API" credit on every screen showing data | Attribution component + card subtext | ✓ |
 | 9 | Demo video ≤ 3 minutes | [1:28 emulator demo](https://youtu.be/9r1cOYN7QJc) | ✓ |
@@ -20,7 +20,7 @@ Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 
 ## 2. Judge path (copy into the README and the submission form)
 
-1. Install `heads-up-1.0.0.apk` from GitHub Releases on an Android 14/15 emulator with a PIN lock screen and Fake Wallet or Mock MWA installed.
+1. Install `heads-up-1.1.0.apk` from GitHub Releases on an Android 14/15 emulator with a PIN lock screen and Fake Wallet or Mock MWA installed.
 2. Open Heads Up and set it up:
    1. Allow notifications.
    2. Open notification access settings. If Android says the setting is restricted, go to Settings → Apps → Heads Up → ⋮ → **Allow restricted settings**, then turn access on.
@@ -48,7 +48,7 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
 - **Name:** Heads Up
 - **One-liner:** The second notification that saves you from the first. Passive, on-device detection of token shills in chat notifications, with CoinGecko fact cards and Mobile Wallet Adapter actions.
 - **Track:** Seeker Mobile Apps
-- **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0) · [demo video](https://youtu.be/9r1cOYN7QJc)
+- **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0) · [demo video](https://youtu.be/9r1cOYN7QJc)
 - **CoinGecko usage:**
   - Token info: authorities, honeypot flag, holders, GT score.
   - Token pools: liquidity, age, 24 h change.
@@ -61,4 +61,4 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
 
 1. "Building Heads Up for #LongTail: your Seeker reads token shills in your chat notifications (on-device) and replies with @coingecko_api facts in 3 s. Day 1: the listener works. @solanamobile @superteam"
 2. "Day 3: tickers like $WIF never get guessed. Heads Up shows candidates ranked by liquidity. Watch → Mobile Wallet Adapter signs a devnet memo. #LongTail"
-3. "Heads Up v1.0 turns token mentions into CoinGecko fact cards. The demo shows sponsored devnet Watch and Activity. APK and repo: https://github.com/jefrinmsa/headsup"
+3. "Heads Up v1.1 turns token mentions into CoinGecko fact cards. The demo shows sponsored devnet Watch and Activity. APK and repo: https://github.com/jefrinmsa/headsup"

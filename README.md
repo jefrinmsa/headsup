@@ -8,9 +8,13 @@ You don't copy, paste or switch apps. Only the detected token string leaves the 
 
 Facts, not verdicts: Heads Up never calls a token good or bad and never picks one for you.
 
+<p align="center">
+  <img src="docs/screenshots/message-to-card.gif" width="300" alt="A chat message mentioning a token address arrives in the notification shade. Less than a second later Heads Up posts its own notification: $POPCAT, liquidity $2M, pool 3 years old, issuer can't mint more or freeze tokens, top 10 hold 42%, +2.9% in 24 h, with Details and Watch buttons.">
+</p>
+
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
-[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0)
+[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.1.0)](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0)
 
 ---
 
@@ -34,6 +38,17 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 | Card notification | Card screen | Candidates for a `$TICKER` |
 |---|---|---|
+| <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification for $POPCAT above the chat message that mentioned it"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card for $JUP: liquidity, pool age, 24 h change, and the top-10 holder share of 65% marked in amber under Stands out"> | <img src="docs/screenshots/candidates.png" width="240" alt="2 tokens called $BONK, each with liquidity and pool age; Heads Up never picks for you"> |
+
+| Details | Watch: explained before you sign | Watch: signed on devnet |
+|---|---|---|
+| <img src="docs/screenshots/details.png" width="240" alt="Details: price over the last 24 hours as hourly bars, and the top pools by liquidity"> | <img src="docs/screenshots/watch-sheet.png" width="240" alt="Watch sheet: the exact memo, your wallet signs, Heads Up pays the devnet fee, nothing else is signed and no funds move"> | <img src="docs/screenshots/watch-confirmed.png" width="240" alt="Watching. Devnet confirmed the note, with a link to Solana Explorer"> |
+
+| Home | Onboarding | Activity: what was sent |
+|---|---|---|
+| <img src="docs/screenshots/home.png" width="240" alt="Home: listening status, a test button, recent tokens and the Watching list"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding: what Heads Up does, the privacy promise and setup progress, 3 of 3 done"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity: tokens seen, never the message, and every network request the app made"> |
+
+---|---|---|
 | <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification under a chat message"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card screen with liquidity, pool age, authorities, holders and Watch button"> | <img src="docs/screenshots/candidates.png" width="240" alt="Two tokens called $BONK, each with liquidity and pool age"> |
 
 | Watch, signed on devnet | Activity: what was sent | Onboarding |
@@ -46,7 +61,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-1.0.0.apk` and its SHA-256 checksum from the [final release](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0). Open the APK in Files/Downloads to follow the same install path tested for the release.
+1. **Install.** Download `heads-up-1.1.0.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
@@ -57,9 +72,9 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 3. **Tap the card**, then **Watch**. In Fake Wallet, check that the cluster is **devnet**, then authorize and sign the test memo. Fake Wallet may show an app-identity verification warning for this sideloaded candidate. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
 4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
-To try a `$TICKER`, send a message such as `$BONK` from another app you switched on: you get "2 tokens called $BONK" and choose one yourself.
+To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get "2 tokens called $BONK" and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then says message previews look hidden.
 
-The tested fresh install reached the first card in **2 min 34 s**, including Android's restricted-settings prompts. The final APK has the same checksum and was also used for the demo recording. See the [verification record](docs/checkpoints/CP7.md).
+On a fresh emulator install, the 1.1.0 APK reached the first card in **2 min 6 s**, including Android's restricted-settings prompts, and the card itself appeared **1.0 s** after the message (scripted run of [`app/e2e/judge-path.sh`](app/e2e/judge-path.sh)). Verification for 1.0.0: [CP7](docs/checkpoints/CP7.md).
 
 ---
 
@@ -174,7 +189,7 @@ Examples: [.env.example](.env.example) (app) and [worker/.dev.vars.example](work
 .
 ├─ app/                          Expo app (from npx solana-mobile@latest create, template expo-kit-minimal)
 │  ├─ app/                       screens: onboarding, home, card/[token], activity, settings, privacy
-│  ├─ components/                UI, setup steps, Watch sheet, Seeker wallet provider
+│  ├─ components/                design-system components, card view, setup steps, Watch sheet, Seeker wallet provider
 │  ├─ lib/                       Worker client, Watch flow, storage (with tests)
 │  ├─ modules/headsup-listener/  local Expo module (Kotlin): listener, detector, card fetcher, notifier
 │  ├─ plugins/                   config plugins: debug-only network config, release signing
@@ -193,6 +208,7 @@ Examples: [.env.example](.env.example) (app) and [worker/.dev.vars.example](work
 | [docs/API.md](docs/API.md) | Worker API contract and CoinGecko calls |
 | [docs/DETECTION_SPEC.md](docs/DETECTION_SPEC.md) | Detection, validation, dedupe and flood-control rules |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design system: tokens, components, screen patterns, copy rules |
 | [docs/SETUP.md](docs/SETUP.md) | Dev environment, emulator, wallets, release build, troubleshooting |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | Privacy policy for notification access |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) and [docs/checkpoints/](docs/checkpoints/) | Test plan and the evidence for each checkpoint |
