@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timeAgo } from '@/utils/time'
+import { dateTime, factsAge, timeAgo } from '@/utils/time'
 
 const now = Date.UTC(2026, 11, 12, 12, 0, 0)
 
@@ -18,5 +18,21 @@ describe('timeAgo', () => {
 
   it('falls back to a date after a week', () => {
     expect(timeAgo(now - 10 * 86_400_000, now)).not.toMatch(/ago/)
+  })
+})
+
+describe('factsAge', () => {
+  it('says how old the facts are, in a sentence', () => {
+    expect(factsAge(now - 10_000, now)).toBe('Facts from just now')
+    expect(factsAge(now - 12 * 60_000, now)).toBe('Facts from 12 min ago')
+    expect(factsAge(now - 2 * 3_600_000, now)).toBe('Facts from 2 h ago')
+  })
+})
+
+describe('dateTime', () => {
+  it('includes the day and the minute', () => {
+    const s = dateTime(now)
+    expect(s).toMatch(/12/)
+    expect(s).toMatch(/\d{1,2}[:.]\d{2}/)
   })
 })

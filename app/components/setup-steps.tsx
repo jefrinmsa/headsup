@@ -71,6 +71,11 @@ export function AccessStep({ state }: { state: ListenerState }) {
     >
       {s && !s.listenerEnabled ? (
         <>
+          <Callout tone="positive" icon="lock" title="Before you switch it on" testID="access-privacy">
+            Android will warn that Heads Up can read all your notifications, including messages. Heads Up only reads the
+            chat apps you pick, looks for token addresses and $TICKERS, and drops the text straight away. Only the token
+            is looked up online. Message text is never stored or sent.
+          </Callout>
           <Button
             testID="open-access"
             title="Turn on notification access"

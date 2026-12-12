@@ -14,7 +14,7 @@ import { age, pct, usd } from '@/lib/format'
 import type { WatchEntry } from '@/lib/storage'
 import type { Candidates, Card } from '@/lib/worker'
 import { ellipsify } from '@/utils/ellipsify'
-import { timeAgo } from '@/utils/time'
+import { factsAge } from '@/utils/time'
 
 const FACT_ICON: Record<FactKey, IconName> = {
   liquidity: 'water_drop',
@@ -51,6 +51,14 @@ export function CardView({ card, watching }: { card: Card; watching: WatchEntry 
           </View>
         </View>
         <AddressChip address={card.token} />
+        {card.fetchedAt ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} testID="card-age">
+            <Icon name="schedule" size={16} color={color.ink2} />
+            <Text style={[type.footnote, { color: color.ink2 }]}>
+              {factsAge(Date.parse(card.fetchedAt))} · cached up to 1 h
+            </Text>
+          </View>
+        ) : null}
         {card.held || watching ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             {card.held ? (
@@ -119,7 +127,7 @@ export function CardView({ card, watching }: { card: Card; watching: WatchEntry 
         </Group>
       ) : null}
 
-      <Group label="All facts" footer={card.fetchedAt ? `Updated ${timeAgo(Date.parse(card.fetchedAt))}` : undefined}>
+      <Group label="All facts" footer={card.fetchedAt ? factsAge(Date.parse(card.fetchedAt)) : undefined}>
         {factRows(f).map((r) => (
           <Row
             key={r.key}

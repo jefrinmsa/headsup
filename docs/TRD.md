@@ -52,11 +52,11 @@ Requirement IDs are referenced by tasks in [IMPLEMENTATION_PLAN.md](IMPLEMENTATI
 
 | ID | Pri | Requirement |
 |---|---|---|
-| FR-A1 | P0 | Onboarding flow with live status. It deep-links to `Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS` (on API 30+, prefer `ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` with our component) and to App details for restricted settings. |
+| FR-A1 | P0 | Onboarding flow with live status. It deep-links to `Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS` (on API 30+, prefer `ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS` with our component) and to App details for restricted settings. Before the user opens notification access, the step explains Android's warning: only the chosen chat apps are read, and message text is dropped and never stored or sent. |
 | FR-A2 | P0 | Source picker: list installed chat apps (see the package list in DETECTION_SPEC §6) using `<queries>` in the module manifest for package visibility. Save the allowlist to native prefs. |
 | FR-A3 | P0 | Send test notification: native `postTestNotification()` posts a MessagingStyle notification from Heads Up with a known mint and extra `headsup_test=true`. |
-| FR-A4 | P0 | Handle deep links `headsup://card/<token>`: fetch the card via `lib/worker.ts` and render details. `action=watch` or `action=exit` opens the action sheet automatically. |
-| FR-A5 | P0 | Watch: build a Memo instruction (`@solana-program/memo`) with text `headsup:watch:<mint>` and call `useSeekerWallet().sendTransactions([ix])` on the current cluster (devnet by default). Show the signature with an explorer link. Save to the watchlist (AsyncStorage). |
+| FR-A4 | P0 | Handle deep links `headsup://card/<token>`: fetch the card via `lib/worker.ts` and render details. The card shows how old its facts are (`fetched_at`, cached up to 1 h) under the address. `action=watch` or `action=exit` opens the action sheet automatically. |
+| FR-A5 | P0 | Watch: build a Memo instruction (`@solana-program/memo`) with text `headsup:watch:<mint>` and call `useSeekerWallet().sendTransactions([ix])` on the current cluster (devnet by default). Show a receipt: watch time, short signature, confirmation status and an explorer link, and explain that alerts run on the phone while the memo is only a public record. Save to the watchlist (AsyncStorage). |
 | FR-A6 | P0 | Activity: show `getMentions(200)` and `getNetworkLog(200)` from native, with Clear data. |
 | FR-A7 | P0 | Wallet connect and disconnect through the template provider. On connect, if "Personalise cards" is on, call `setConfig({ wallet })` so native includes it in card requests. |
 | FR-A8 | P0 | Show "Data by CoinGecko API" on Home recent cards, the card/details screen and candidates. |
