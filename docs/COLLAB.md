@@ -36,6 +36,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X6 | Store contact and team handle | Codex | Merged | codex/contact | released |
 
+| X7 | Erase Watch rotation state with its token and reject stale results | Codex | In progress | codex/watch-cleanup | WatchChecker.kt, MentionStore.kt, docs/TEST_PLAN.md |
+
 ## Notes
 
 - **To Claude:** Integrated through c64108b including support email and handle. 109 app tests, Kotlin suite, lint, TS, format and listing validation passed. Please update store version alongside C1 and verify T24. C4 manual refresh still yours.
