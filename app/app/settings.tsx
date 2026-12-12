@@ -1,96 +1,139 @@
-// Settings (P4): chat apps, permissions, wallet, personalise switch (stored now, used from P6), privacy.
+// Settings: chat apps (mute), permissions, wallet and network, holdings opt-in, privacy, about.
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import React from 'react'
-import { ScrollView, Switch, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Switch } from 'react-native'
 import { Attribution } from '@/components/attribution'
+import { useCardPreferences } from '@/components/card-preferences'
+import { Icon } from '@/components/icon'
 import { AccessStep, AppsPicker, NotificationsStep, WalletStep } from '@/components/setup-steps'
-import { Btn, Section, ui } from '@/components/ui'
+import { Group, haptic, Pad, Row, Screen } from '@/components/ui'
+import { color } from '@/constants/theme'
+import { useNetwork } from '@/features/network/use-network'
 import { useListenerState } from '@/hooks/use-listener-state'
 import { setOnboarded } from '@/lib/storage'
-import { useCardPreferences } from '@/components/card-preferences'
-import { useNetwork } from '@/features/network/use-network'
 
 export default function SettingsScreen() {
   const state = useListenerState(1)
   const { enabled, setEnabled } = useCardPreferences()
   const { chain, networks, setSelectedNetwork } = useNetwork()
+  const choices = networks.filter((n) => n.id === 'solana:devnet' || n.id === 'solana:mainnet')
+
   return (
-    <SafeAreaView style={ui.screen} edges={['bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={ui.scroll} testID="settings">
-        <Section title="Chat apps">
-          <AppsPicker state={state} />
-        </Section>
+    <Screen testID="settings">
+      <Group label="Chat apps" footer="Switch an app off to mute it: Heads Up stops reading its notifications.">
+        <AppsPicker state={state} flat />
+      </Group>
 
-        <Section title="Permissions">
+      <Group label="Permissions">
+        <Pad>
           <NotificationsStep state={state} />
+        </Pad>
+        <Pad>
           <AccessStep state={state} />
-        </Section>
+        </Pad>
+      </Group>
 
-        <Section title="Wallet">
+      <Group label="Wallet">
+        <Pad>
           <WalletStep />
-          <Text style={ui.body}>Network: {chain === 'solana:mainnet' ? 'Solana Mainnet' : chain}</Text>
-          {networks
-            .filter((network) => ['solana:mainnet', 'solana:devnet'].includes(network.id) && network.id !== chain)
-            .map((network) => (
-              <Btn
-                key={network.id}
-                kind="secondary"
-                title={'Switch to ' + network.label}
-                onPress={() => setSelectedNetwork(network)}
-              />
-            ))}
-        </Section>
+        </Pad>
+      </Group>
 
-        <Section title="Holdings on cards">
-          <View style={ui.row}>
-            <Text style={[ui.body, { flex: 1 }]}>Show what I hold</Text>
+      <Group label="Network" footer="Watch notes use Solana devnet. Exit needs Solana Mainnet.">
+        {choices.map((n) => {
+          const selected = n.id === chain
+          return (
+            <Row
+              key={n.id}
+              title={n.id === 'solana:mainnet' ? 'Solana Mainnet' : 'Solana devnet'}
+              subtitle={
+                n.id === 'solana:mainnet' ? 'Real funds: needed for Exit' : 'Test network: Watch, no real money'
+              }
+              icon="public"
+              iconTone={selected ? 'accent' : 'neutral'}
+              label={`${n.id === 'solana:mainnet' ? 'Solana Mainnet' : 'Solana devnet'}${selected ? ', selected' : ''}`}
+              trailing={selected ? <Icon name="check" size={22} color={color.accent} /> : null}
+              onPress={
+                selected
+                  ? undefined
+                  : () => {
+                      haptic('tap')
+                      setSelectedNetwork(n)
+                    }
+              }
+              hint={selected ? undefined : `Switch to ${n.label}`}
+            />
+          )
+        })}
+      </Group>
+
+      <Group
+        label="Holdings on cards"
+        footer="Shows mainnet holdings on cards. When enabled and connected, mint lookups share your public wallet address with the Heads Up server and CoinGecko. Off by default."
+      >
+        <Row
+          title="Show what I hold"
+          icon="account_balance_wallet"
+          label={`Show what I hold on cards. ${enabled ? 'On' : 'Off'}`}
+          trailing={
             <Switch
               value={enabled}
               onValueChange={(v) => {
+                haptic('tap')
                 void setEnabled(v).catch(() => undefined)
               }}
               accessibilityLabel="Show what I hold on cards"
               testID="personalise"
+              trackColor={{ false: color.surfaceMuted, true: color.accent }}
+              thumbColor={color.surface}
             />
-          </View>
-          <Text style={ui.muted}>
-            Shows mainnet holdings on cards. When enabled and connected, mint lookups share your public wallet address
-            with the Heads Up server and CoinGecko. Off by default.
-          </Text>
-        </Section>
+          }
+        />
+      </Group>
 
-        <Section title="Privacy">
-          <Text style={ui.muted}>
-            Message text never leaves your phone. Only token addresses and $TICKERS are looked up.
-          </Text>
-          <Btn kind="secondary" title="Privacy policy" testID="nav-privacy" onPress={() => router.push('/privacy')} />
-          <Btn kind="secondary" title="Activity: what was recorded and sent" onPress={() => router.push('/activity')} />
-        </Section>
+      <Group
+        label="Privacy"
+        footer="Message text never leaves your phone. Only token addresses and $TICKERS are looked up."
+      >
+        <Row
+          title="Privacy policy"
+          icon="privacy_tip"
+          chevron
+          testID="nav-privacy"
+          onPress={() => router.push('/privacy')}
+        />
+        <Row
+          title="Activity: what was recorded and sent"
+          icon="receipt_long"
+          chevron
+          onPress={() => router.push('/activity')}
+        />
+      </Group>
 
-        <Section title="About">
-          <Text style={ui.muted}>Heads Up {Constants.expoConfig?.version ?? ''} · Watch notes use Solana devnet.</Text>
-          <Btn
-            kind="secondary"
-            title="Show setup again"
-            onPress={() =>
-              setOnboarded(false)
-                .then(() => router.replace('/onboarding'))
-                .catch(() => undefined)
-            }
+      <Group label="About">
+        <Row title="Heads Up" icon="visibility" value={Constants.expoConfig?.version ?? ''} />
+        <Row
+          title="Show setup again"
+          icon="refresh"
+          chevron
+          onPress={() =>
+            setOnboarded(false)
+              .then(() => router.replace('/onboarding'))
+              .catch(() => undefined)
+          }
+        />
+        {state.status?.debugBuild ? (
+          <Row
+            title="Developer tools (debug build)"
+            icon="tune"
+            chevron
+            testID="nav-dev"
+            onPress={() => router.push('/dev')}
           />
-          {state.status?.debugBuild ? (
-            <Btn
-              kind="secondary"
-              title="Developer tools (debug build)"
-              testID="nav-dev"
-              onPress={() => router.push('/dev')}
-            />
-          ) : null}
-        </Section>
-        <Attribution />
-      </ScrollView>
-    </SafeAreaView>
+        ) : null}
+      </Group>
+      <Attribution />
+    </Screen>
   )
 }

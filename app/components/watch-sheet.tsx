@@ -1,9 +1,10 @@
 // FR-A5 Watch sheet: explains what will happen, connects the wallet if needed, runs the sponsored devnet
 // memo, then shows the explorer link. Opened from the card's Watch button or a notification's Watch action.
 import { useState } from 'react'
-import { Linking, Modal, Platform, Pressable, Text, View } from 'react-native'
+import { Linking, Platform, Text, View } from 'react-native'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { Btn, colors, ui } from '@/components/ui'
+import { Button, Callout, Code, Group, haptic, IconTile, Row, Sheet, type Step, StepTracker } from '@/components/ui'
+import { color, space, type } from '@/constants/theme'
 import { AppConfig } from '@/constants/app-config'
 import { addToWatchlist } from '@/lib/storage'
 import {
@@ -19,16 +20,18 @@ import {
 import { HeadsUpListener } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
 
-const STEP_TEXT: Record<WatchStep, string> = {
+const STEP_TEXT: Record<WatchStep | 'connecting', string> = {
+  connecting: 'Connect in your wallet…',
   preparing: 'Preparing the note…',
   signing: 'Approve in your wallet…',
   sending: 'Sending to Solana devnet…',
   confirming: 'Waiting for devnet to confirm…',
 }
+const ORDER: (WatchStep | 'connecting')[] = ['connecting', 'preparing', 'signing', 'sending', 'confirming']
 
 type Phase =
   | { kind: 'idle' }
-  | { kind: 'running'; step: WatchStep | 'connecting' }
+  | { kind: 'running'; step: WatchStep | 'connecting'; connected: boolean }
   | { kind: 'done'; result: WatchResult }
   | { kind: 'failed'; message: string }
 
@@ -53,10 +56,11 @@ export function WatchSheet({
   const running = phase.kind === 'running'
 
   async function run() {
+    const needConnect = !account
     try {
       let wallet = account?.address as string | undefined
       if (!wallet) {
-        setPhase({ kind: 'running', step: 'connecting' })
+        setPhase({ kind: 'running', step: 'connecting', connected: false })
         try {
           wallet = (await connect()).address
         } catch (e) {
@@ -75,14 +79,16 @@ export function WatchSheet({
             if (Platform.OS === 'android') HeadsUpListener.logRequest(m, p, q, s).catch(() => undefined)
           },
         },
-        (step) => setPhase({ kind: 'running', step }),
+        (step) => setPhase({ kind: 'running', step, connected: needConnect }),
       )
       await addToWatchlist({ mint, symbol, name, signature: result.signature, status: result.status, at: Date.now() })
+      haptic('success')
       setPhase({ kind: 'done', result })
       onWatched?.()
     } catch (e) {
       // Debug builds only: the error's code/name (never transaction bytes or addresses), so 'unexpected' can be traced.
       if (__DEV__) console.warn('watch failed', (e as { code?: string })?.code ?? (e as Error)?.message)
+      haptic('warning')
       setPhase({ kind: 'failed', message: e instanceof WatchError ? e.message : WATCH_MESSAGES.unexpected })
     }
   }
@@ -93,68 +99,82 @@ export function WatchSheet({
     onClose()
   }
 
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={close} accessibilityLabel="Close" />
-      <View
-        style={[ui.section, { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, gap: 12, paddingBottom: 28 }]}
-        testID="watch-sheet"
-      >
-        <Text style={ui.sectionTitle} accessibilityRole="header">
-          Watch {label}
-        </Text>
+  const steps: Step[] =
+    phase.kind === 'running'
+      ? ORDER.filter((s) => s !== 'connecting' || phase.connected || phase.step === 'connecting').map((s) => {
+          const at = ORDER.indexOf(phase.step)
+          const i = ORDER.indexOf(s)
+          return { label: STEP_TEXT[s].replace('…', ''), state: i < at ? 'done' : i === at ? 'current' : 'todo' }
+        })
+      : []
 
-        {phase.kind === 'done' ? (
-          <View style={{ gap: 10 }} testID="watch-done">
-            <Text style={[ui.body, { color: colors.ok, fontWeight: '700' }]} accessibilityLiveRegion="polite">
+  return (
+    <Sheet
+      visible={visible}
+      onClose={close}
+      title={phase.kind === 'done' ? `Watching ${label}` : `Watch ${label}`}
+      icon={phase.kind === 'done' ? 'bookmark_added' : 'bookmark'}
+      iconTone={phase.kind === 'done' ? 'positive' : 'accent'}
+      testID="watch-sheet"
+      dismissable={!running}
+    >
+      {phase.kind === 'done' ? (
+        <View style={{ gap: space.l }} testID="watch-done">
+          <View style={{ alignItems: 'center', gap: space.m, paddingVertical: space.s }}>
+            <IconTile icon="check_circle" tone="positive" size={72} />
+            <Text
+              style={[type.title2, { color: color.positive, textAlign: 'center' }]}
+              accessibilityLiveRegion="polite"
+            >
               {phase.result.status === 'confirmed'
                 ? 'Watching. Devnet confirmed the note.'
                 : 'Watching. The note was sent; devnet has not confirmed it yet.'}
             </Text>
-            <Text style={ui.muted}>It is on your Home screen under “Watching”.</Text>
-            <Text style={ui.mono} selectable>
-              {watchMemo(mint)}
-            </Text>
-            <Btn
-              kind="secondary"
-              title="View on Solana Explorer (devnet)"
-              testID="watch-explorer"
-              onPress={() => Linking.openURL(explorerTxUrl(phase.result.signature))}
-            />
-            <Btn title="Done" testID="watch-close" onPress={close} />
+            <Text style={[type.subhead, { textAlign: 'center' }]}>It is on your Home screen under “Watching”.</Text>
           </View>
-        ) : (
-          <View style={{ gap: 10 }}>
-            <Text style={ui.body}>
-              Adds {label} to your watch list and saves a public note on Solana devnet (a test network, no real money):
-            </Text>
-            <Text style={ui.mono} selectable>
-              {watchMemo(mint)}
-            </Text>
-            <Text style={ui.muted}>
-              Your wallet signs the note. Heads Up pays the devnet fee, so you need no SOL. Nothing else is signed and
-              no funds move.
-            </Text>
-            {phase.kind === 'running' ? (
-              <Text style={[ui.body, { fontWeight: '600' }]} testID="watch-step" accessibilityLiveRegion="polite">
-                {phase.step === 'connecting' ? 'Connect in your wallet…' : STEP_TEXT[phase.step]}
-              </Text>
-            ) : null}
-            {phase.kind === 'failed' ? (
-              <Text style={[ui.body, { color: colors.warn }]} testID="watch-error" accessibilityLiveRegion="assertive">
+          <Code>{watchMemo(mint)}</Code>
+          <Button
+            kind="tonal"
+            icon="open_in_new"
+            title="View on Solana Explorer (devnet)"
+            testID="watch-explorer"
+            onPress={() => Linking.openURL(explorerTxUrl(phase.result.signature))}
+          />
+          <Button title="Done" testID="watch-close" onPress={close} />
+        </View>
+      ) : (
+        <View style={{ gap: space.l }}>
+          <Text style={type.body}>
+            Adds {label} to your watch list and saves a public note on Solana devnet (a test network, no real money):
+          </Text>
+          <Code>{watchMemo(mint)}</Code>
+          <Group>
+            <Row icon="account_balance_wallet" iconTone="accent" title="Your wallet signs the note" />
+            <Row icon="payments" iconTone="accent" title="Heads Up pays the devnet fee, so you need no SOL" />
+            <Row icon="lock" iconTone="accent" title="Nothing else is signed and no funds move" />
+          </Group>
+          {phase.kind === 'running' ? (
+            <View testID="watch-step" style={{ paddingVertical: space.xs }}>
+              <StepTracker steps={steps} />
+            </View>
+          ) : null}
+          {phase.kind === 'failed' ? (
+            <View testID="watch-error">
+              <Callout tone="attention" live="assertive">
                 {phase.message}
-              </Text>
-            ) : null}
-            <Btn
-              testID="watch-confirm"
-              busy={running}
-              title={phase.kind === 'failed' ? 'Try again' : account ? 'Sign with wallet' : 'Connect wallet and sign'}
-              onPress={() => run()}
-            />
-            <Btn kind="secondary" title="Cancel" disabled={running} testID="watch-cancel" onPress={close} />
-          </View>
-        )}
-      </View>
-    </Modal>
+              </Callout>
+            </View>
+          ) : null}
+          <Button
+            testID="watch-confirm"
+            busy={running}
+            icon={running ? undefined : phase.kind === 'failed' ? 'refresh' : 'account_balance_wallet'}
+            title={phase.kind === 'failed' ? 'Try again' : account ? 'Sign with wallet' : 'Connect wallet and sign'}
+            onPress={() => run()}
+          />
+          <Button kind="plain" title="Cancel" disabled={running} testID="watch-cancel" onPress={close} />
+        </View>
+      )}
+    </Sheet>
   )
 }

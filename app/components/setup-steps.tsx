@@ -3,8 +3,10 @@
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Image, PermissionsAndroid, Platform, Pressable, Switch, Text, useWindowDimensions, View } from 'react-native'
-import { Btn, colors, StatusRow, ui } from '@/components/ui'
+import { Icon } from '@/components/icon'
+import { Button, Callout, haptic, Row, StatusRow } from '@/components/ui'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { color, radius, space, type } from '@/constants/theme'
 import { type ListenerState } from '@/hooks/use-listener-state'
 import { walletErrorCode, WATCH_MESSAGES } from '@/lib/watch'
 import { type ChatApp, HeadsUpListener } from '@/modules/headsup-listener'
@@ -27,7 +29,8 @@ export function NotificationsStep({ state }: { state: ListenerState }) {
   return (
     <StatusRow
       testID="notifications-status"
-      ok={s ? s.notificationsAllowed : null}
+      state={!s ? 'checking' : s.notificationsAllowed ? 'ok' : 'todo'}
+      icon={s && !s.notificationsAllowed ? 'notifications_off' : undefined}
       text={s?.notificationsAllowed ? 'Notifications allowed' : 'Notifications are off'}
       detail={
         s && !s.notificationsAllowed
@@ -36,9 +39,10 @@ export function NotificationsStep({ state }: { state: ListenerState }) {
       }
     >
       {s && !s.notificationsAllowed ? (
-        <Btn
+        <Button
           testID="allow-notifications"
           title="Allow notifications"
+          icon="notifications_active"
           onPress={() =>
             requestNotifications()
               .then(state.refresh)
@@ -56,7 +60,7 @@ export function AccessStep({ state }: { state: ListenerState }) {
   return (
     <StatusRow
       testID="listener-status"
-      ok={s ? s.listenerEnabled : null}
+      state={!s ? 'checking' : s.listenerEnabled ? 'ok' : 'todo'}
       text={s?.listenerEnabled ? 'Notification access on' : 'Notification access is off'}
       detail={
         s && !s.listenerEnabled
@@ -65,10 +69,11 @@ export function AccessStep({ state }: { state: ListenerState }) {
       }
     >
       {s && !s.listenerEnabled ? (
-        <View style={{ gap: 8 }}>
-          <Btn
+        <>
+          <Button
             testID="open-access"
             title="Turn on notification access"
+            icon="visibility"
             onPress={() => HeadsUpListener.openNotificationAccessSettings()}
           />
           <Pressable
@@ -76,15 +81,46 @@ export function AccessStep({ state }: { state: ListenerState }) {
             accessibilityRole="button"
             accessibilityState={{ expanded: guide }}
             testID="restricted-guide-toggle"
+            android_ripple={{ color: color.ripple }}
+            style={{
+              alignItems: 'center',
+              borderRadius: radius.control,
+              flexDirection: 'row',
+              gap: space.s,
+              minHeight: 48,
+              paddingHorizontal: space.xs,
+            }}
           >
-            <Text style={ui.link}>
-              {guide ? '▾' : '▸'} Android says “App was denied access” or “Restricted setting”?
+            <Icon name="help" size={20} color={color.accent} />
+            <Text style={[type.callout, { color: color.accent, flex: 1, fontWeight: '600' }]}>
+              Android says “App was denied access” or “Restricted setting”?
             </Text>
+            <Icon name={guide ? 'expand_less' : 'expand_more'} size={22} color={color.accent} />
           </Pressable>
           {guide ? <RestrictedSettingsGuide /> : null}
-        </View>
+        </>
       ) : null}
     </StatusRow>
+  )
+}
+
+function GuideStep({ n, children }: { n: number; children: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.m }}>
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: color.accentSoft,
+          borderRadius: radius.full,
+          height: 26,
+          justifyContent: 'center',
+          width: 26,
+        }}
+      >
+        <Text style={[type.caption, { color: color.accent, letterSpacing: 0 }]}>{n}</Text>
+      </View>
+      <Text style={[type.subhead, { color: color.ink, flex: 1 }]}>{children}</Text>
+    </View>
   )
 }
 
@@ -95,41 +131,51 @@ export function AccessStep({ state }: { state: ListenerState }) {
  */
 export function RestrictedSettingsGuide() {
   // Explicit size: width '100%' + aspectRatio overflowed the card on Android (seen in CP4 4.2).
-  const w = Math.min(useWindowDimensions().width - 2 * 16 - 2 * 15, 420)
+  const w = Math.min(useWindowDimensions().width - 2 * 16 - 2 * 16, 420)
   return (
-    <View style={{ gap: 8 }} testID="restricted-guide">
-      <Text style={ui.body}>
+    <View
+      style={{ backgroundColor: color.canvas, borderRadius: radius.control, gap: space.m, padding: space.l }}
+      testID="restricted-guide"
+    >
+      <Text style={type.subhead}>
         Apps installed from a downloaded file need one extra step: Android shows the switch as “Controlled by Restricted
         Setting”. It is an Android rule, not an error.
       </Text>
-      <Text style={ui.body}>1. Tap “Open app info” below.</Text>
-      <Text style={ui.body}>
-        2. Tap ⋮ (top right), then “Allow restricted settings”, and confirm with your screen lock.
-      </Text>
-      <Text style={ui.body}>3. Come back here, tap “Turn on notification access” below and switch it on.</Text>
+      <GuideStep n={1}>Tap “Open app info” below.</GuideStep>
+      <GuideStep n={2}>
+        Tap ⋮ (top right), then “Allow restricted settings”, and confirm with your screen lock.
+      </GuideStep>
+      <GuideStep n={3}>Come back here, tap “Turn on notification access” below and switch it on.</GuideStep>
       <Image
         source={require('@/assets/images/restricted-settings.png')}
-        style={{ borderColor: colors.line, borderRadius: 8, borderWidth: 1, height: (w * 500) / 540, width: w }}
+        style={{ alignSelf: 'center', borderRadius: radius.chip, height: (w * 500) / 540, width: w }}
         resizeMode="contain"
         accessibilityLabel="Screenshot: Heads Up's App info screen with the ⋮ menu open, showing Allow restricted settings."
       />
-      <Btn kind="secondary" title="Open app info" onPress={() => HeadsUpListener.openAppDetailsSettings()} />
+      <Button
+        kind="tonal"
+        title="Open app info"
+        icon="open_in_new"
+        onPress={() => HeadsUpListener.openAppDetailsSettings()}
+      />
       {/* Repeated here: after App info, the user lands back on this guide with the first button scrolled away (CP4 4.1). */}
-      <Btn
+      <Button
         testID="open-access-after-guide"
         title="Turn on notification access"
+        icon="visibility"
         onPress={() => HeadsUpListener.openNotificationAccessSettings()}
       />
     </View>
   )
 }
 
-export function AppsPicker({ state }: { state: ListenerState }) {
+export function AppsPicker({ state, flat }: { state: ListenerState; flat?: boolean }) {
   const installed = state.apps.filter((a) => a.installed)
   const missing = state.apps.filter((a) => !a.installed)
   const enabled = installed.filter((a) => a.enabled)
 
   async function toggle(app: ChatApp, on: boolean) {
+    haptic('tap')
     const current = state.apps.filter((a) => a.enabled).map((a) => a.packageName)
     const next = on ? [...current, app.packageName] : current.filter((p) => p !== app.packageName)
     await HeadsUpListener.setAllowlist(next)
@@ -137,36 +183,68 @@ export function AppsPicker({ state }: { state: ListenerState }) {
   }
 
   return (
-    <View style={{ gap: 4 }} testID="apps-picker">
-      <StatusRow
-        ok={state.status ? enabled.length > 0 : null}
-        text={
-          enabled.length > 0
-            ? `Reading ${enabled.length} app${enabled.length === 1 ? '' : 's'}`
-            : installed.length > 0
-              ? 'No chat apps selected'
-              : 'No supported chat apps installed'
-        }
-        detail={
-          installed.length === 0
-            ? 'You can still try Heads Up with a test notification, or install Telegram, WhatsApp, Discord, Signal or Slack.'
-            : 'Heads Up reads only the apps you switch on here. Everything else is ignored.'
-        }
-      />
-      {installed.map((a) => (
-        <View key={a.packageName} style={ui.row}>
-          <Text style={ui.body}>{a.label}</Text>
-          <Switch
-            value={a.enabled}
-            onValueChange={(v) => toggle(a, v).catch(() => undefined)}
-            accessibilityLabel={`Read ${a.label}`}
-            testID={`app-${a.packageName}`}
+    <View style={{ gap: space.s }} testID="apps-picker">
+      {flat ? null : (
+        <StatusRow
+          state={!state.status ? 'checking' : enabled.length > 0 ? 'ok' : 'todo'}
+          icon={enabled.length > 0 ? undefined : 'chat'}
+          text={
+            enabled.length > 0
+              ? `Reading ${enabled.length} app${enabled.length === 1 ? '' : 's'}`
+              : installed.length > 0
+                ? 'No chat apps selected'
+                : 'No supported chat apps installed'
+          }
+          detail={
+            installed.length === 0
+              ? 'You can still try Heads Up with a test notification, or install Telegram, WhatsApp, Discord, Signal or Slack.'
+              : 'Heads Up reads only the apps you switch on here. Everything else is ignored.'
+          }
+        />
+      )}
+      <View style={{ marginHorizontal: flat ? 0 : -space.l }}>
+        {installed.map((a) => (
+          <Row
+            key={a.packageName}
+            title={a.label}
+            subtitle={a.enabled ? 'Reading notifications' : 'Ignored'}
+            leading={<AppMonogram label={a.label} />}
+            label={`${a.label}. ${a.enabled ? 'Reading notifications' : 'Ignored'}`}
+            trailing={
+              <Switch
+                value={a.enabled}
+                onValueChange={(v) => toggle(a, v).catch(() => undefined)}
+                accessibilityLabel={`Read ${a.label}`}
+                testID={`app-${a.packageName}`}
+                trackColor={{ false: color.surfaceMuted, true: color.accent }}
+                thumbColor={color.surface}
+              />
+            }
           />
-        </View>
-      ))}
+        ))}
+      </View>
       {missing.length > 0 ? (
-        <Text style={ui.muted}>Also supported when installed: {unique(missing.map((a) => a.label)).join(', ')}</Text>
+        <Text style={[type.footnote, flat && { paddingHorizontal: space.l, paddingBottom: space.m }]}>
+          Also supported when installed: {unique(missing.map((a) => a.label)).join(', ')}
+        </Text>
       ) : null}
+    </View>
+  )
+}
+
+function AppMonogram({ label }: { label: string }) {
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        backgroundColor: color.surfaceMuted,
+        borderRadius: radius.chip,
+        height: 36,
+        justifyContent: 'center',
+        width: 36,
+      }}
+    >
+      <Text style={[type.callout, { color: color.ink2, fontWeight: '700' }]}>{label.slice(0, 1).toUpperCase()}</Text>
     </View>
   )
 }
@@ -176,12 +254,12 @@ const unique = (xs: string[]) => [...new Set(xs)]
 /** FR-A3: posts a sample chat message with the WIF address, so the whole flow can be seen without a chat app. */
 export function TestNotificationButton({
   state,
-  kind = 'primary',
+  kind = 'filled',
 }: {
   state: ListenerState
-  kind?: 'primary' | 'secondary'
+  kind?: 'filled' | 'tonal'
 }) {
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ text: string; tone: 'neutral' | 'positive' | 'attention' } | null>(null)
   const [ready, setReady] = useState(false)
   const sentAt = useRef(0)
 
@@ -190,11 +268,13 @@ export function TestNotificationButton({
     const sub = HeadsUpListener.onCard((c) => {
       if (c.token !== TEST_MINT || Date.now() - sentAt.current > 60_000) return
       setReady(true)
-      setMsg(
-        c.notified
+      haptic('success')
+      setMsg({
+        tone: 'positive',
+        text: c.notified
           ? `Card ready in ${(c.cardLatencyMs / 1000).toFixed(1)} s. Check your notifications, or open it here.`
           : 'Card ready. Notifications are off, so open it here.',
-      )
+      })
     })
     return () => sub.remove()
   }, [])
@@ -203,36 +283,50 @@ export function TestNotificationButton({
     const s = state.status ?? (await HeadsUpListener.getStatus())
     setReady(false)
     if (!s.notificationsAllowed)
-      return setMsg('Allow notifications first: the test message and the card are both notifications.')
-    if (!s.listenerEnabled) return setMsg('Turn on notification access first, so Heads Up can read the test message.')
+      return setMsg({
+        tone: 'attention',
+        text: 'Allow notifications first: the test message and the card are both notifications.',
+      })
+    if (!s.listenerEnabled)
+      return setMsg({
+        tone: 'attention',
+        text: 'Turn on notification access first, so Heads Up can read the test message.',
+      })
     sentAt.current = Date.now()
     const posted = await HeadsUpListener.postTestNotification()
     setMsg(
       posted
-        ? 'Test message sent from “Alpha Calls (test)”. A card should follow in a few seconds.'
-        : 'Notifications are off, so nothing was sent.',
+        ? {
+            tone: 'neutral',
+            text: 'Test message sent from “Alpha Calls (test)”. A card should follow in a few seconds.',
+          }
+        : { tone: 'attention', text: 'Notifications are off, so nothing was sent.' },
     )
   }
 
   return (
-    <View style={{ gap: 6 }}>
-      <Btn
+    <View style={{ gap: space.m }}>
+      <Button
         testID="send-test"
         kind={kind}
+        icon="send"
         title="Send test notification"
-        onPress={() => send().catch(() => setMsg("Couldn't send the test message."))}
+        onPress={() => send().catch(() => setMsg({ tone: 'attention', text: "Couldn't send the test message." }))}
         hint="Posts a sample chat message that mentions a token"
       />
       {msg ? (
-        <Text style={ui.muted} testID="test-status" accessibilityLiveRegion="polite">
-          {msg}
-        </Text>
+        <View testID="test-status">
+          <Callout tone={msg.tone} icon={msg.tone === 'neutral' ? 'schedule' : undefined} live="polite">
+            {msg.text}
+          </Callout>
+        </View>
       ) : null}
       {ready ? (
-        <Btn
-          kind="secondary"
+        <Button
+          kind="tonal"
           testID="open-test-card"
           title="Open card"
+          icon="arrow_forward"
           onPress={() => router.push({ pathname: '/card/[token]', params: { token: TEST_MINT } })}
         />
       ) : null}
@@ -260,7 +354,8 @@ export function WalletStep({ optionalNote }: { optionalNote?: boolean }) {
   return (
     <StatusRow
       testID="wallet-status"
-      ok={account ? true : null}
+      state={account ? 'ok' : 'info'}
+      icon={account ? undefined : 'account_balance_wallet'}
       text={account ? `Wallet connected: ${ellipsify(account.address, 4)}` : 'Wallet not connected'}
       detail={
         account
@@ -271,20 +366,27 @@ export function WalletStep({ optionalNote }: { optionalNote?: boolean }) {
       }
     >
       {account ? (
-        <Btn
-          kind="secondary"
+        <Button
+          kind="tonal"
           busy={busy}
           title="Disconnect"
           testID="wallet-disconnect"
           onPress={() => run(disconnect)}
         />
       ) : (
-        <Btn kind="secondary" busy={busy} title="Connect wallet" testID="wallet-connect" onPress={() => run(connect)} />
+        <Button
+          kind="tonal"
+          busy={busy}
+          icon="account_balance_wallet"
+          title="Connect wallet"
+          testID="wallet-connect"
+          onPress={() => run(connect)}
+        />
       )}
       {msg ? (
-        <Text style={[ui.muted, { color: colors.warn }]} accessibilityLiveRegion="polite">
+        <Callout tone="attention" live="polite">
           {msg}
-        </Text>
+        </Callout>
       ) : null}
     </StatusRow>
   )
