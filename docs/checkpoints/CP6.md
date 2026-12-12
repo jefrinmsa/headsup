@@ -10,7 +10,7 @@ Worker deployed on 11 Dec 2026. Version `9e24459e-a398-4ba6-95c6-93306561f56c`.
 | 6.4 Devnet | On the signed app, the Exit sheet explained that Mainnet was required and exposed no quote action. Settings switched to Mainnet and back to devnet. |
 | 6.5 No route | A live quote for an address without a route produced HTTP 422 and `no_route`. |
 | 6.6 Details | The deployed Worker returned 24 hourly USD closes and three WIF pools. A PumpSwap token returned a liquidity-event array. The Raydium pool returned `unavailable`. The release app rendered the WIF chart, pool section and unavailable message on the emulator. |
-| 6.7 Mute | The listener checks the native per-app allowlist before reading text and counts empty previews without saving content. The muted synthetic SMS produced no mention. The enabled control also produced no new mention, so the SMS comparison is inconclusive. |
+| 6.7 Mute | The listener checks the native per-app allowlist before reading text and counts empty previews without saving content. Both muted and enabled synthetic SMS controls produced no mention, including a second run with a ticker instead of a mint. Android's notification records marked both controls as sensitive. [Android 15 redacts sensitive notification content for ordinary listeners](https://developer.android.com/about/versions/15/behavior-changes-all#otp-redaction), so this SMS comparison cannot establish mute behavior. A chat notification with a visible, non-sensitive preview is still needed for the device check. |
 | 6.8 Rate limit | The deployed Worker returned HTTP 429 with `Retry-After: 60` in a single-connection burst against `/health`. |
 
 App tests: 72 passed. Worker tests: 46 passed. Kotlin: 29 checks passed. Both TypeScript checks passed.
