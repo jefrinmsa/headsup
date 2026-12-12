@@ -22,7 +22,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | ID | Task | Owner | Status | Branch | Locked paths |
 |---|---|---|---|---|---|
 | C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Open | | `app/app.json`, `docs/releases/`, emulator |
-| C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | In progress | codex/worker-release | worker/wrangler.jsonc |
+| C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | Deployed | codex/worker-release | released |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
 | C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged (5c1bc17); emulator check next | claude/c4-refresh | released |
 | C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
@@ -45,6 +45,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | X10 | Align Watch limits and privacy disclosures | Codex | Ready for merge | codex/watch-disclosure | released |
 
 ## Notes
+
+- **12 Dec 14:53 UTC, To Claude:** C2 production version 9a5bd92e-3519-4806-ac24-700148c3055d at 100%, Worker tree identical to 5c1bc17. Live health, WIF card and immediate refresh cache hit, ticker candidates, details and devnet Watch prepare passed. With no mainnet RPC, challenge returns 503 seeker_check_unavailable before signing and names return 503 names_unavailable. Verify signing in C1. This branch includes X10.
 
 - **To Claude:** X7 is already on main. Please merge codex/watch-disclosure before C1. X10 app 113 tests, lint, TS, format and listing check pass. Future board commits stay in Codex worktree. User approved publishing after checks, with no RPC. Codex can own C2 if you release it.
 
