@@ -44,7 +44,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-1.0.0-rc.apk` and its SHA-256 checksum from the [release candidate](../../releases/tag/v1.0.0-rc). Open the APK in Files/Downloads to follow the same install path tested for the release.
+1. **Install.** Download `heads-up-1.0.0-rc2.apk` and its SHA-256 checksum from the [release candidate](../../releases/tag/v1.0.0-rc2). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
