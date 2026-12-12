@@ -182,6 +182,7 @@ class HeadsUpListenerModule : Module() {
     AsyncFunction("removeWatch") { mint: String ->
       val ctx = context
       MentionStore.get(ctx).removeWatch(mint)
+      NotificationManagerCompat.from(ctx).cancel(WatchChecker.notificationId(mint))
       WatchChecker.reschedule(ctx)
     }
 

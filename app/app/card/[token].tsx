@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, View } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
 import { Attribution } from '@/components/attribution'
 import {
   CandidatesView,
@@ -22,7 +22,7 @@ import { space } from '@/constants/theme'
 import { useNetwork } from '@/features/network/use-network'
 import { refreshNote, refreshWait } from '@/lib/card-refresh'
 import { EXIT_OUTPUTS, exitOutputs } from '@/lib/exit'
-import { getWatchlist, type WatchEntry } from '@/lib/storage'
+import { getWatchlist, removeFromWatchlist, type WatchEntry } from '@/lib/storage'
 import { canWatch } from '@/lib/watch'
 import { fetchCard, normaliseToken, type WorkerResult } from '@/lib/worker'
 import { nativeTransport } from '@/lib/worker-transport'
@@ -36,6 +36,7 @@ export default function CardScreen() {
   const { chain } = useNetwork()
   const [exitOpen, setExitOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [watchOpen, setWatchOpen] = useState(false)
   const [watching, setWatching] = useState<WatchEntry | null>(null)
   const autoOpened = useRef(false)
@@ -56,6 +57,30 @@ export default function CardScreen() {
       .catch(() => undefined)
   }, [token])
   useEffect(loadWatching, [loadWatching])
+
+  async function stopWatching(mint: string) {
+    setRemoving(true)
+    try {
+      if (Platform.OS === 'android') await HeadsUpListener.removeWatch(mint)
+      await removeFromWatchlist(mint)
+      setWatching((entry) => (entry?.mint === mint ? null : entry))
+    } catch {
+      Alert.alert("Couldn't finish removing this Watch", 'Please try again.')
+    } finally {
+      setRemoving(false)
+    }
+  }
+
+  function confirmStop(entry: WatchEntry) {
+    Alert.alert(
+      'Stop watching ' + (entry.symbol ? '$' + entry.symbol : ellipsify(entry.mint, 6)) + '?',
+      'This phone will stop checking the token and remove it from Watching. The public devnet note will remain.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Stop watching', style: 'destructive', onPress: () => void stopWatching(entry.mint) },
+      ],
+    )
+  }
 
   // FR-C5: the card notification goes away however the screen was opened (body tap, action button, Home).
   useEffect(() => {
@@ -122,6 +147,7 @@ export default function CardScreen() {
         watchAvailable ? (
           <Button
             testID="card-watch"
+            disabled={removing}
             kind={watching ? 'tonal' : 'filled'}
             icon={watching ? 'bookmark_added' : 'bookmark'}
             title={watching ? 'Watch again' : 'Watch'}
@@ -199,6 +225,15 @@ export default function CardScreen() {
       ) : (
         <Invalid />
       )}
+      {watching && watching.mint === token ? (
+        <Button
+          testID="stop-watching"
+          title="Stop watching"
+          kind="destructive"
+          busy={removing}
+          onPress={() => confirmStop(watching)}
+        />
+      ) : null}
       <View style={{ height: space.s }} />
       {card && exitOpen ? (
         <ExitSheet
