@@ -14,7 +14,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
-[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.1.0)](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0)
+[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.2.0)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0)
 
 **What to look for in 3 minutes** ([full steps](#try-it-as-a-judge-emulator-about-3-minutes)):
 
@@ -61,7 +61,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-1.1.0.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0). Open the APK in Files/Downloads to follow the same install path tested for the release.
+1. **Install.** Download `heads-up-1.2.0.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
@@ -74,7 +74,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get "2 tokens called $BONK" and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
 
-On a fresh emulator install, the 1.1.0 APK reached the first card in **2 min 6 s**, including Android's restricted-settings prompts, and the card itself appeared **1.0 s** after the message (scripted run of [`app/e2e/judge-path.sh`](app/e2e/judge-path.sh)). Verification for 1.0.0: [CP7](docs/checkpoints/CP7.md).
+On a fresh emulator install, the 1.2.0 release candidate reached the first card in **2 min 37 s**, including Android's restricted-settings prompts, and the card itself appeared **1.1 s** after the message (scripted run of [`app/e2e/judge-path.sh`](app/e2e/judge-path.sh)). Verification for 1.2.0: [CP8](docs/checkpoints/CP8.md); for 1.0.0: [CP7](docs/checkpoints/CP7.md).
 
 ---
 

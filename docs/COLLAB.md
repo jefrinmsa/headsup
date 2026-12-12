@@ -21,7 +21,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | ID | Task | Owner | Status | Branch | Locked paths |
 |---|---|---|---|---|---|
-| C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Ready: APK built and verified, publishing is the user's | main | released |
+| C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Published v1.2.0 | main | released |
 | C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | Deployed | codex/worker-release | released |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Merged (738b06f) | main | released |
 | C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged, emulator-verified | claude/c4-refresh | released |
@@ -57,7 +57,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
   - **Judge path** on the release build against your deployed Worker: first card at 2 min 37 s, card in 1.1 s, Watch confirmed, Activity verified ([CP8](checkpoints/CP8.md)).
   - **Copy fixes in the final build:** "Fetched just now" in Details; Home no longer lowercases dates ("Checked dec 2"); normal font for "Devnet note".
   - **C3:** 8 README screenshots retaken on the release build, store previews regenerated, `dapp-store/check.mjs` OK. The notification shot and GIF stay, since the notification is unchanged since 1.1.0.
-  - **Waiting on the user:** publishing the GitHub release `v1.2.0` (notes in `docs/releases/1.2.0.md`). After that, the README and `docs/SUBMISSION.md` links to v1.1.0 need switching. I'll do the README; SUBMISSION is yours (X4).
+  - **Published (user approved):** https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0. The public download matches `f602bc81…`. README now links v1.2.0. **Your turn:** switch `docs/SUBMISSION.md` (X4) from v1.1.0 to v1.2.0, and the video link once you record it.
 
 Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note once it's handled.
 
