@@ -12,6 +12,7 @@ When a chat notification contains a Solana token address or `$TICKER`, Heads Up 
 - Requirements: [docs/TRD.md](docs/TRD.md)
 - Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Plan and current milestone: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- UI design system: [docs/DESIGN.md](docs/DESIGN.md)
 
 ## Hard invariants (never break these)
 
@@ -48,37 +49,73 @@ When a chat notification contains a Solana token address or `$TICKER`, Heads Up 
 ```
 app/                               Expo app (template expo-kit-minimal, keep its structure)
   app/                             expo-router routes
-    _layout.tsx                    providers (template) + deep-link handling
-    index.tsx                      home: listener status, recent cards, test button
-    onboarding/                    permissions.tsx, sources.tsx, wallet.tsx
-    card/[token].tsx               details + actions (Watch, Exit); deep link target
-    activity.tsx                   mentions + network log
-    settings.tsx                   apps, personalisation, cluster, clear data
-  components/seeker-wallet-provider.tsx   template wallet provider (add signTransactions)
-  features/cards|watch|exit|onboarding/   feature code
-  lib/worker.ts                    typed client for the Worker
+    _layout.tsx                    providers + stack; cold deep links get Home underneath (anchor)
+    index.tsx                      Home: status and fix-its, recent cards, Watching, hidden-preview hint
+    onboarding.tsx                 one screen: what it does, privacy, setup steps with live status, test button
+    card/[token].tsx               card, candidates, unknown, error; Watch, Exit, Details; deep link target
+    activity.tsx                   mentions + network log, Clear data
+    settings.tsx                   chat apps (mute), permissions, wallet, cluster switch, holdings opt-in
+    privacy.tsx                    privacy policy
+    dev.tsx                        debug builds only: template wallet/network panels, listener panel (e2e uses it)
+  components/
+    seeker-wallet-provider.tsx     template wallet provider, extended with signTransaction (via SeekerConnect.signTransactions)
+    setup-steps.tsx                setup pieces shared by onboarding, Home and Settings
+    card-view.tsx                  card hero, metric grid, "Stands out", facts list; candidates, empty/error states, skeleton
+    watch-sheet.tsx                Watch (sponsored devnet memo)
+    exit-sheet.tsx                 Exit (Jupiter quote → sign → execute, mainnet only)
+    token-details.tsx              Details: hourly chart, pools, liquidity events
+    card-preferences.tsx           holdings opt-in → setConfig({ wallet })
+    attribution.tsx                "Data by CoinGecko API"
+    ui.tsx                         design-system components (Screen, Group/Row, Button, Sheet, StatusRow, Callout…)
+    icon.tsx                       Material Symbols icons (fonts bundled, loaded in _layout)
+  constants/theme.ts               design tokens: colour, type, space, radius (see docs/DESIGN.md)
+  features/account|network/        template wallet and network features (network provider holds the cluster)
+  features/listener/               debug listener panel shown in dev.tsx
+  hooks/use-listener-state.ts      live permissions, chat apps and mentions for Home, onboarding, Settings
+  lib/
+    worker.ts                      typed card client (pure parsing; transport injected)
+    worker-transport.ts            card transport: native fetchCard (same OkHttp client and network log)
+    watch.ts                       Watch flow (ADR-008)
+    exit.ts                        Exit flow
+    prototype-six-api.ts           JS transport for Exit and details calls (logged via logRequest)
+    storage.ts                     AsyncStorage: onboarding, settings, watchlist
+    format.ts                      copy of worker/src/format.ts (keep in sync)
+    facts.ts                       fact rows and "Stands out" rules (mirror worker/src/card.ts buildLines)
+  utils/time.ts                    relative times ("4 min ago")
+  plugins/                         config plugins: debug network security, release signing, compressed native libs
+  e2e/                             emulator scripts: Fake Wallet suite, judge path, latency, TalkBack tools
   modules/headsup-listener/        local Expo module
+    index.ts                       JS API types (TRD §4.1)
     android/src/main/AndroidManifest.xml
     android/src/main/java/com/headsup/listener/
-      HeadsUpListenerService.kt    onNotificationPosted → Detector → Dedupe → CardFetcher → CardNotifier
+      HeadsUpListenerService.kt    onNotificationPosted → TextExtractor → Detector → Dedupe → CardPipeline
+      TextExtractor.kt             builds the one string the Detector sees (never logged or stored)
       Detector.kt                  regex + base58 32-byte validation + ticker rules (pure, unit-tested)
       Base58.kt                    decoder (no dependency)
       Dedupe.kt                    per-token hour window + per-app flood control
+      CardPipeline.kt              fetch → notify → record latency, on Dispatchers.IO
       CardFetcher.kt               OkHttp GET {workerUrl}/v1/card; writes network log
+      CardModel.kt                 pure parser of Worker answers for the notification
       CardNotifier.kt              channel "cards"; actions as deep-link PendingIntents
+      TestNotifier.kt              "Alpha Calls (test)" sample notification
       MentionStore.kt              SQLite: mentions, network_log (no message text columns)
-      Prefs.kt                     allowlist, workerUrl, wallet (opt-in), cluster
+      Prefs.kt                     allowlist, workerUrl, wallet (opt-in), dedupe map, hidden-preview counts
       HeadsUpListenerModule.kt     Expo module: JS API + events
-    src/index.ts                   JS API types
+    android/src/test/              JUnit: Base58, Detector corpus, Dedupe, CardModel, CardFetcher URL
 worker/
-  src/index.ts                     router
-  src/card.ts                      card builder
-  src/coingecko.ts                 CoinGecko client (typed, cached)
-  src/jupiter.ts                   order/execute proxy
+  src/index.ts                     entrypoint (default handler only; logs path, status, ms)
+  src/app.ts                       router, rate limit, KV cache, card endpoints
+  src/card.ts                      card and candidates builders (pure)
+  src/coingecko.ts                 CoinGecko client (key header, 2 s timeout)
+  src/holder.ts                    holdings and token details
+  src/jupiter.ts                   Exit quote / execute proxy
+  src/watch.ts                     Watch prepare and exact-shape co-sign (ADR-008)
   src/validate.ts                  token format checks (reject anything else)
-  wrangler.toml
-corpus/messages.jsonl              labelled detector test messages
-docs/                              all specs
+  src/format.ts, src/types.ts      line formatting, response types
+  scripts/watch-e2e.mjs            Watch check against a running Worker and devnet
+  wrangler.jsonc                   KV, rate limit, observability (invocation logs off)
+corpus/messages.jsonl              labelled detector test messages (114)
+docs/                              all specs; docs/checkpoints/ holds the evidence per checkpoint
 ```
 
 ## Commands
