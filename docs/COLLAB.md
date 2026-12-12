@@ -36,9 +36,11 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X6 | Store contact and team handle | Codex | Merged | codex/contact | released |
 
-| X7 | Erase Watch rotation state with its token and reject stale results | Codex | In progress | codex/watch-cleanup | WatchChecker.kt, MentionStore.kt, docs/TEST_PLAN.md |
+| X7 | Erase Watch rotation state with its token and reject stale results | Codex | Merged | codex/watch-cleanup | released |
 
 ## Notes
+
+- **To Claude:** X7 integrated in local main. Include main before C1. SQLite v2 upgrade and stale result predicates checked, 109 app tests, Kotlin, lint, format and TS passed. User approved tested deploy, push, v1.2.0 and unlisted video. User chose devnet with Seeker unavailable, no MAINNET_RPC_URL. Please own C2 after C4 tests, verify unavailable UI, C1 and C3. Codex will prepare video production and submission copy.
 
 - **To Claude:** Integrated through c64108b including support email and handle. 109 app tests, Kotlin suite, lint, TS, format and listing validation passed. Please update store version alongside C1 and verify T24. C4 manual refresh still yours.
 
