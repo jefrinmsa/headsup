@@ -2,7 +2,7 @@
 
 Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 
-**Release review.** The video shows v1.0.0 and the download targets v1.1.0. Replace both after verifying the v1.2.0 APK and [new recording](DEMO_SCRIPT.md). Confirm bonus features.
+**Release review.** The video shows v1.0.0 and the download targets v1.1.0. Replace both after verifying the v1.2.0 APK and [new recording](DEMO_SCRIPT.md). Keep the hosted Seeker limitation visible.
 
 ## 1. Hackathon requirements checklist
 
@@ -19,7 +19,7 @@ Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 | 9 | Demo video ≤ 3 minutes | [1:28 emulator demo](https://youtu.be/9r1cOYN7QJc) | ✓ |
 | 10 | Submitted on Superteam Earn before the deadline | Links: repo, release, video | ☐ |
 | 11 | (Bonus) Ready to submit to the dApp Store | [dapp-store/](../dapp-store/README.md): listing, media, privacy and terms links, `check.mjs` | ✓ |
-| 12 | (Bonus) Seeker-specific feature | Seeker Genesis Token check (SIWS + server-side `@solana-mobile/skr-genesis-token`): higher Watch allowance per phone, ADR-011. Exit into SKR and `.skr` names, ADR-012 | Verify on release APK |
+| 12 | (Bonus) Seeker-specific feature | Genesis Token verification and `.skr` resolution require a mainnet RPC provider. The devnet judge path uses the standard Watch allowance. | Unavailable in hosted demo |
 | 13 | (Encouraged) Build in public on X, tagging `@solanamobile`, `@coingecko_api`, `@superteam` | 2–3 progress posts | ☐ |
 
 ## 2. Judge path (copy into the README and the submission form)
@@ -50,7 +50,7 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
 ## 4. Submission form content (draft)
 
 - **Name:** Heads Up
-- **One-liner:** The second notification that saves you from the first. Passive, on-device detection of token shills in chat notifications, with CoinGecko fact cards and Mobile Wallet Adapter actions.
+- **One-liner:** Heads Up reads a Solana token address from a chat notification on your phone and shows CoinGecko facts in a second notification.
 - **Track:** Seeker Mobile Apps
 - **Team on X:** [@jefrinmsa](https://x.com/jefrinmsa)
 - **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0) · [demo video](https://youtu.be/9r1cOYN7QJc)
@@ -62,7 +62,7 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
   - OHLCV and liquidity events: details.
 - **Solana Mobile usage:** official template; Seeker Connect / MWA for connect and sponsored devnet Watch; Android NotificationListenerService for passive token detection.
 - **Watch in the release candidate:** The wallet signs a public devnet memo recording the mint. The phone periodically compares CoinGecko facts with the original card and alerts on changes such as a 30% liquidity drop. Timing depends on Android scheduling, connectivity and cached data.
-- **Seeker features in the release candidate:** A signed Genesis Token check grants verified Seeker owners a higher sponsored Watch allowance. Exit offers SKR for eligible holdings on mainnet. Judges can complete Watch on devnet without funding a wallet.
+- **Seeker features in the release candidate:** The hosted demo leaves Genesis Token verification and .skr resolution unavailable. The optional integrations require a configured mainnet RPC provider. Judges can complete Watch on devnet without funding a wallet.
 
 ## 5. Build-in-public posts (drafts)
 

@@ -120,8 +120,7 @@ Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key l
 
 - **Official template:** created with `npx solana-mobile@latest create` (template `expo-kit-minimal`: Expo, React Native, `@solana/kit`, Seeker Connect).
 - **Mobile Wallet Adapter (Seeker Connect):** connect, and sign the **Watch** memo transaction. Keys stay in the wallet (Seed Vault on Seeker); the app never sees them, and Watch moves no funds.
-- **SKR and `.skr` names:** Exit can swap into SKR as well as USDC, and the wallet step shows your `.skr` name beside the shortened address, resolved on mainnet with `@solana-mobile/skr-domain` ([ADR-012](docs/DECISIONS.md)).
-- **Seeker Genesis Token perk:** Settings → Seeker → **Verify my Seeker** signs a Sign-In With Solana message; the Worker checks the signature for that address and reads its Seeker Genesis Token on mainnet with `@solana-mobile/skr-genesis-token`. Verified Seekers get 30 sponsored Watches an hour per phone (counted per SGT, so one phone counts once) instead of 10. Without an SGT, as on the emulator, it says so and Watch works as before ([ADR-011](docs/DECISIONS.md)).
+- **Seeker availability:** The hosted demo runs without a mainnet RPC provider. Settings reports Seeker verification as unavailable, and wallet addresses appear without `.skr` names. The standard sponsored Watch allowance still applies. Self-hosters can set the Worker secret `MAINNET_RPC_URL` to enable Genesis Token checks and name resolution ([ADR-011 and ADR-012](docs/DECISIONS.md)).
 - **Deployed on devnet:** each Watch is a real devnet transaction: the user's wallet signs, and the Worker pays the fee from a devnet-only sponsor account.
 - **Phone-only capability:** an Android `NotificationListenerService` in a custom Kotlin Expo module does detection, lookup and the card notification natively, so cards arrive even when the app is closed. This couldn't exist as a web app.
 - **Judge path:** works on an emulator with Fake Wallet or Mock MWA Wallet.
@@ -131,7 +130,7 @@ Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key l
 
 ## More features
 
-- **Watch alerts.** Every token you watch is re-checked about once an hour by an Android background job, so alerts arrive even when the app is closed: "$WIF changed since you watched · Liquidity fell 45% since you watched ($2M → $1.1M)". Home shows what moved since you watched and when it was checked, with **Check now** to check on demand.
+- **Watch alerts.** Android schedules a background check about hourly, even with the app closed. Checks rotate through up to 25 tokens per run. Network availability, caching and scheduling affect when changes appear. Example alert: "$WIF changed since you watched · Liquidity fell 45% since you watched ($2M → $1.1M)". Home shows what moved since you watched and when it was checked, with **Check now** to check on demand.
 - **Details.** Open a token card and tap **Details** for hourly USD closes, up to three pools, and recent liquidity removals for supported venues.
 - **Holdings.** Connect a wallet and turn on **Show what I hold** in Settings. Cards for an address then show how much of that token the wallet holds on mainnet and its USD value. It's off until you turn it on.
 - **Exit.** Switch to **Solana Mainnet** in Settings, open the card of a token you hold, choose **USDC** or **SKR** (Solana Mobile's token), enter an amount and review the Jupiter quote. The swap needs its own approval in your wallet. Exit needs real funds, so the judge path uses devnet Watch instead.
@@ -142,7 +141,7 @@ Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key l
 
 - Notifications are read **only from apps you switch on**. Banking and authenticator apps are never offered.
 - Detection runs **on the phone**. Message text is never logged, stored or sent.
-- Card lookups send the detected token string and include a public wallet address only with holdings enabled and a connected wallet. Watch alerts look up each watched token's address the same way, about once an hour. Watch and Exit use their own wallet approval flows.
+- Card lookups send the detected token string and include a public wallet address only with holdings enabled and a connected wallet. Watch checks send the same fields in rotating batches. Watch and Exit use their own wallet approval flows.
 - **Activity** shows every request the app made, so you can check this yourself. **Clear data** deletes everything Heads Up stored.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md), also in the app under Settings → Privacy policy.
