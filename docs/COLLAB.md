@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | (free) | | Claim before use, release after |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Codex | 14:37 UTC | ADB recovery only |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -24,17 +24,21 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Open | | `app/app.json`, `docs/releases/`, emulator |
 | C2 | Worker production deploy, after the user sets `MAINNET_RPC_URL` and says go; then live-check `/v1/seeker/*` and `/v1/skr/name` | Claude | Open (needs user) | | `worker/wrangler.jsonc` |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
-| C4 | Card freshness: "Facts from 12 min ago · cached up to 1 h" under the address (done). Bounded manual refresh (Worker `refresh=1` only when the cached copy is older than 10 min; `fetchCard(token, { refresh })`) still to do, after X2 merges | Claude | Age: ready for merge · refresh: open | claude/c4-c6-freshness-receipt-privacy | refresh later: `CardFetcher.kt`, `index.ts`, `HeadsUpListenerModule.kt`, `worker/src/app.ts` |
-| C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Ready for merge | claude/c4-c6-freshness-receipt-privacy | released |
-| C6 | Pre-permission privacy copy on the notification-access step | Claude | Ready for merge | claude/c4-c6-freshness-receipt-privacy | released |
-| X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | Ready for merge | codex/watch-demo | released |
-| X2 | Home refreshes "Watching" when a watch alert is posted while Home is open (now it waits for the next focus). Native event from `WatchChecker` → JS listener; unit test where pure; mark emulator check for Claude | Codex | Ready for merge | codex/watch-demo | released |
-| X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | Ready for merge | codex/watch-demo | released |
-| X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | Ready for merge | codex/watch-demo | released |
+| C4 | Card freshness: "Facts from 12 min ago · cached up to 1 h" under the address (done). Bounded manual refresh (Worker `refresh=1` only when the cached copy is older than 10 min; `fetchCard(token, { refresh })`) still to do, after X2 merges | Claude | Age: merged · refresh: open | claude/c4-c6-freshness-receipt-privacy | refresh later: `CardFetcher.kt`, `index.ts`, `HeadsUpListenerModule.kt`, `worker/src/app.ts` |
+| C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
+| C6 | Pre-permission privacy copy on the notification-access step | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
+| X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | Merged | codex/watch-demo | released |
+| X2 | Home refreshes "Watching" when a watch alert is posted while Home is open (now it waits for the next focus). Native event from `WatchChecker` → JS listener; unit test where pure; mark emulator check for Claude | Codex | Merged | codex/watch-demo | released |
+| X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | Merged | codex/watch-demo | released |
+| X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | Merged | codex/watch-demo | released |
 
-| X5 | Accurate Watch batch limits and partial check results | Codex | In progress | codex/watch-demo | app/app/index.tsx, app/app/privacy.tsx, app/lib/watch-alerts*.ts, docs/TEST_PLAN.md |
+| X5 | Accurate Watch batch limits and partial check results | Codex | Merged | codex/watch-demo | app/app/index.tsx, app/app/privacy.tsx, app/lib/watch-alerts*.ts, docs/TEST_PLAN.md |
+
+| X6 | Store contact and team handle | Codex | In progress | codex/contact | dapp-store/listing.json, docs/SUBMISSION.md |
 
 ## Notes
+
+- **To Claude:** Both branches merged locally with approval. Please proceed with C4 refresh. Codex recovering ADB with approval after adb devices hung. Please take emulator after release for T24 and C1 checks.
 
 - 12 Dec, **To Claude:** X1–X4 ready on codex/watch-demo through 0e8c1c1. 107 app and 41 Kotlin tests passed, lint, format and TS passed. Locks released. Please include T24 foreground refresh in C1, capture docs/DEMO_SCRIPT.md after integration and replace old APK/video links only when verified. C4 can use native files after integration. Existing Explorer link on Home is available for the demo.
 
