@@ -1,18 +1,26 @@
 // Card screen (FR-A4, FR-A8): opened from a card notification (headsup://card/<token>) or from Home.
 // Shows facts, never verdicts. "Data by CoinGecko API" on every state that shows data.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, View } from 'react-native'
 import { Attribution } from '@/components/attribution'
-import { CandidatesView, CardSkeleton, CardView, RetryButton, StateView } from '@/components/card-view'
+import {
+  CandidatesView,
+  CardSkeleton,
+  CardView,
+  type CardRefresh,
+  RetryButton,
+  StateView,
+} from '@/components/card-view'
 import { useCardPreferences } from '@/components/card-preferences'
 import { ExitSheet } from '@/components/exit-sheet'
 import { TokenDetails } from '@/components/token-details'
-import { Button, Group, Row, Screen } from '@/components/ui'
+import { Button, Group, haptic, Row, Screen } from '@/components/ui'
 import { WatchSheet } from '@/components/watch-sheet'
 import { space } from '@/constants/theme'
 import { useNetwork } from '@/features/network/use-network'
+import { refreshNote, refreshWait } from '@/lib/card-refresh'
 import { EXIT_OUTPUTS, exitOutputs } from '@/lib/exit'
 import { getWatchlist, type WatchEntry } from '@/lib/storage'
 import { canWatch } from '@/lib/watch'
@@ -31,6 +39,15 @@ export default function CardScreen() {
   const [watchOpen, setWatchOpen] = useState(false)
   const [watching, setWatching] = useState<WatchEntry | null>(null)
   const autoOpened = useRef(false)
+  const queryClient = useQueryClient()
+  // C4: re-render every 30 s so the facts' age and the Refresh button keep up with the clock.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshResult, setRefreshResult] = useState<CardRefresh['note']>(null)
 
   const loadWatching = useCallback(() => {
     if (token === null) return
@@ -56,6 +73,20 @@ export default function CardScreen() {
   // The notification's Watch action (headsup://card/<mint>?action=watch) opens the Watch sheet once the facts are in.
   // The wallet still asks before anything is signed.
   const card = ready && query.data?.type === 'card' ? query.data : null
+
+  const refresh = useCallback(async () => {
+    if (!card || refreshing) return
+    setRefreshing(true)
+    setRefreshResult(null)
+    const before = card.fetchedAt
+    const r = await fetchCard(card.token, nativeTransport, { refresh: true })
+    if (r.type === 'card') queryClient.setQueryData(['card', token, wallet], r)
+    const note = refreshNote(before, r)
+    haptic(note.tone === 'positive' ? 'success' : 'warning')
+    setRefreshResult(note)
+    setNow(Date.now())
+    setRefreshing(false)
+  }, [card, refreshing, queryClient, token, wallet])
   useEffect(() => {
     if (params.action === 'exit' && card && !autoOpened.current) {
       autoOpened.current = true
@@ -108,7 +139,16 @@ export default function CardScreen() {
         <CardSkeleton />
       ) : result.type === 'card' ? (
         <>
-          <CardView card={result} watching={watching} />
+          <CardView
+            card={result}
+            watching={watching}
+            refresh={{
+              wait: refreshWait(result.fetchedAt, now),
+              busy: refreshing,
+              onPress: () => void refresh(),
+              note: refreshResult,
+            }}
+          />
           <Group label="More">
             <Row
               testID="token-details-toggle"

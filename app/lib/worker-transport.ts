@@ -3,4 +3,4 @@
 import { HeadsUpListener } from '@/modules/headsup-listener'
 import type { Transport } from '@/lib/worker'
 
-export const nativeTransport: Transport = (token) => HeadsUpListener.fetchCard(token)
+export const nativeTransport: Transport = (token, opts) => HeadsUpListener.fetchCard(token, opts?.refresh)

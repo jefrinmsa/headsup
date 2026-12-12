@@ -14,6 +14,7 @@ import { age, pct, usd } from '@/lib/format'
 import type { WatchEntry } from '@/lib/storage'
 import type { Candidates, Card } from '@/lib/worker'
 import { ellipsify } from '@/utils/ellipsify'
+import { waitLabel } from '@/lib/card-refresh'
 import { factsAge } from '@/utils/time'
 
 const FACT_ICON: Record<FactKey, IconName> = {
@@ -28,7 +29,23 @@ const FACT_ICON: Record<FactKey, IconName> = {
   pools: 'layers',
 }
 
-export function CardView({ card, watching }: { card: Card; watching: WatchEntry | null }) {
+/** C4: the card screen's bounded Refresh. `wait` is ms until a refresh is useful (0 = now, null = never). */
+export type CardRefresh = {
+  wait: number | null
+  busy: boolean
+  onPress: () => void
+  note: { tone: 'positive' | 'attention'; text: string } | null
+}
+
+export function CardView({
+  card,
+  watching,
+  refresh,
+}: {
+  card: Card
+  watching: WatchEntry | null
+  refresh?: CardRefresh
+}) {
   const f = card.facts
   const flagged = standOutFacts(f)
   const flaggedKeys = new Set(flagged.map((x) => x.key))
@@ -52,11 +69,23 @@ export function CardView({ card, watching }: { card: Card; watching: WatchEntry 
         </View>
         <AddressChip address={card.token} />
         {card.fetchedAt ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} testID="card-age">
-            <Icon name="schedule" size={16} color={color.ink2} />
-            <Text style={[type.footnote, { color: color.ink2 }]}>
-              {factsAge(Date.parse(card.fetchedAt))} · cached up to 1 h
-            </Text>
+          <View style={{ gap: space.xs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} testID="card-age">
+              <Icon name="schedule" size={16} color={color.ink2} />
+              <Text style={[type.footnote, { color: color.ink2, flex: 1 }]}>
+                {factsAge(Date.parse(card.fetchedAt))} · cached up to 1 h
+              </Text>
+              {refresh && refresh.wait !== null ? <RefreshControl refresh={refresh} /> : null}
+            </View>
+            {refresh?.note ? (
+              <Text
+                style={[type.footnote, { color: refresh.note.tone === 'positive' ? color.positive : color.attention }]}
+                accessibilityLiveRegion="polite"
+                testID="card-refresh-note"
+              >
+                {refresh.note.text}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {card.held || watching ? (
@@ -351,3 +380,31 @@ const styles = StyleSheet.create({
   },
   state: { alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingTop: space.x4 },
 })
+
+/** Refresh beside the facts' age: a button once the facts are 10 min old, otherwise how long until then. */
+function RefreshControl({ refresh }: { refresh: CardRefresh }) {
+  const wait = refresh.wait ?? 0
+  if (refresh.busy) {
+    return <Text style={[type.footnote, { color: color.ink2 }]}>Refreshing…</Text>
+  }
+  if (wait > 0) {
+    return (
+      <Text style={[type.footnote, { color: color.ink3 }]} testID="card-refresh-wait">
+        {waitLabel(wait)}
+      </Text>
+    )
+  }
+  return (
+    <Pressable
+      onPress={refresh.onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Refresh facts"
+      testID="card-refresh"
+      hitSlop={12}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+    >
+      <Icon name="refresh" size={16} color={color.accent} />
+      <Text style={[type.footnote, { color: color.accent, fontWeight: '600' }]}>Refresh</Text>
+    </Pressable>
+  )
+}
