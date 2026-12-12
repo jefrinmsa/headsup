@@ -29,6 +29,16 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       let live = true
+      const subscription =
+        Platform.OS === 'android'
+          ? HeadsUpListener.onWatchUpdate(() => {
+              HeadsUpListener.getWatches()
+                .then((rows) => {
+                  if (live) setChecks(byMint(rows))
+                })
+                .catch(() => undefined)
+            })
+          : undefined
       isOnboarded()
         .then((done) => {
           if (!live) return
@@ -50,6 +60,7 @@ export default function HomeScreen() {
       state.refresh().catch(() => undefined)
       return () => {
         live = false
+        subscription?.remove()
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),

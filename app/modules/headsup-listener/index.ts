@@ -92,6 +92,7 @@ type HeadsUpListenerNative = {
   getWatches(): Promise<NativeWatch[]>
   checkWatchesNow(): Promise<WatchCheckResult>
   addListener(event: 'onMention', listener: (m: Mention) => void): EventSubscription
+  addListener(event: 'onWatchUpdate', listener: () => void): EventSubscription
   addListener(event: 'onCard', listener: (c: CardEvent) => void): EventSubscription
 }
 
@@ -129,5 +130,6 @@ export const HeadsUpListener = {
   /** Checks every watch now, posts alerts for new changes, returns the updated watches. */
   checkWatchesNow: () => native.checkWatchesNow(),
   onMention: (cb: (m: Mention) => void): EventSubscription => native.addListener('onMention', cb),
+  onWatchUpdate: (cb: () => void): EventSubscription => native.addListener('onWatchUpdate', cb),
   onCard: (cb: (c: CardEvent) => void): EventSubscription => native.addListener('onCard', cb),
 }

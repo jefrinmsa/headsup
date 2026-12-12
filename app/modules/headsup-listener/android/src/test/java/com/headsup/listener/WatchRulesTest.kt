@@ -7,6 +7,14 @@ import org.junit.Test
 
 /** FR-A13: which changes alert, their wording, and when an alert repeats (T23). */
 class WatchRulesTest {
+  @Test fun failedBatchYieldsToUntriedTokens() {
+    val watches = (1..30).toList()
+    val failed = watchBatch(watches, 25) { 0L }
+    assertEquals(25, failed.size)
+    val next = watchBatch(watches, 25) { if (it in failed) 1L else 0L }
+    assertEquals((26..30).toList(), next.take(5))
+  }
+
   private val base = WatchFacts(liquidityUsd = 2_000_000.0, priceUsd = 1.0, mintAuthority = false, freezeAuthority = false, top10Pct = 40.0)
 
   private fun kinds(now: WatchFacts) = WatchRules.changes(base, now).map { it.kind }

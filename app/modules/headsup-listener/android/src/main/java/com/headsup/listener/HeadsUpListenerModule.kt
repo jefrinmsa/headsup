@@ -45,7 +45,7 @@ class HeadsUpListenerModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("HeadsUpListener")
 
-    Events("onMention", "onCard")
+    Events("onMention", "onCard", "onWatchUpdate")
 
     OnCreate {
       MentionBus.sink = { event, payload -> sendEvent(event, payload) }
