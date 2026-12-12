@@ -18,7 +18,7 @@
 | T3 | Unit (Kotlin) | Dedupe + flood | Fake clock: same mint ×5 in 60 min; 6 different mints in 10 s from one package | 1 emit; 3 immediate + 3 queued (drained next minute) | FR-L5, L6 |
 | T4 | Instrumented | Latency | `adb shell cmd notification post` with a cached mint, ×20 | Card notification ≤ 3 s p95 (`card_latency_ms`); uncached ≤ 5 s | NFR-1 |
 | T5 | Instrumented | Non-allowlisted package | Remove the shell from the allowlist (or use a release build) and post | No mention, no request | FR-L2 |
-| T6 | Privacy | Only token strings leave the phone | Run T4. Check that `network_log` queries match `^token=[^&]+(&wallet=[^&]+)?$`. Check Worker logs (dev) for request URLs. Grep the Kotlin code for `Log.` calls with text variables. | Only `token` (+ optional `wallet`); no text anywhere | NFR-2 |
+| T6 | Privacy | Only token strings leave the phone | Run T4, then use Refresh on a mint. In `network_log`, filter to `/v1/card`. Requests must match `^token=[^&]+(&wallet=[^&]+)?(&refresh=1)?$`. Verify the refresh flag appears only for manual mint refresh, and the wallet only with holdings enabled. Check Worker logs (dev) for path, status and duration only. Grep the Kotlin code for `Log.` calls with text variables. | Only the token, opt-in address and optional refresh flag. No chat text. | NFR-2 |
 | T7 | Worker | Ticker candidates | `curl /v1/card?token=%24WIF` | `type: candidates`, ≤ 3, sorted by liquidity, no auto-pick | FR-W3 |
 | T8 | Wallet | Watch via Fake Wallet / Mock MWA | Card → Watch → approve | Devnet memo `headsup:watch:<mint>` confirmed; explorer link opens; watchlist updated | FR-A5 |
 | T9 | Wallet (P1) | Exit on mainnet (small) | Mainnet mode, hold a small amount of a liquid token, card → Exit → approve | Swap lands; signature and explorer link; USDC received | FR-A10 |
@@ -27,7 +27,7 @@
 | T12 | Device | Real chat | Second Telegram account sends a mint to the test phone (previews on), phone locked | Card appears without touching the phone | G1 |
 | T13 | Worker | Validation | Unknown param, bad token, body on GET, 45-char base58 | 400 each | FR-W1 |
 | T14 | Worker | Forbidden words | Card builder over fixtures | No line contains safe/legit/scam/rug/buy/sell/moon/recommend | API §3 |
-| T15 | Worker | Cache | Two identical requests | 1st `cache: miss`, 2nd `hit`; `/health` counters update | FR-W4 |
+| T15 | Worker | Cache | Fetch an uncached mint twice. Try `refresh=1` before and after ten minutes, then repeat immediately. Simulate a failed refresh in `worker/test/handler.spec.ts`. | First miss, then hit. Early refresh keeps the timestamp. Successful refresh at ten minutes advances it. Immediate repeat and failed refresh keep the latest cached facts. | FR-W4 |
 | T16 | Worker | CoinGecko failure | Mock 429/timeout | 200 `type: error` with `retry_after_s` | FR-W5 |
 | T17 | App | Deep links | `adb shell am start -a android.intent.action.VIEW -d "headsup://card/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?action=watch"` | Details opens with the Watch sheet | FR-A4 |
 | T18 | App | Invalid deep link | `headsup://card/notatoken` | Friendly "Invalid token" screen; no request sent | Threat model |
