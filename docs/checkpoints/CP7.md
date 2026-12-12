@@ -12,4 +12,10 @@ Prepared on 12 Dec 2026.
 | Device checks | The physical locked-phone Telegram mint and ticker checks are open. The recording uses the built-in sample and identifies it on screen. The Android emulator SMS mute test was inconclusive as documented in [CP6](CP6.md). |
 | Submission | The [submission package](../SUBMISSION.md) contains the public links and form copy. Superteam submission awaits the user's review. |
 
+## Follow-up on 12 Dec 2026
+
+- **Detector corpus** grew from 40 to 114 cases. A fresh Kotlin run passed 29 tests; the corpus found 53 of 53 mints with 0 false positives. The test now requires at least 100 cases.
+- **Worker logging.** Cloudflare's automatic invocation logs stored full request URLs, and their redaction missed the opt-in `wallet` and the Exit `mint`, `amount` and `taker` values. They are now off (`observability.logs.invocation_logs: false`). The Worker's own log line (path, status, ms) remains. Deployed with the user's approval as version `db3d8dc3-3bd8-40ec-b0fb-61350d7bb63c`. Live checks after the deploy: `/health` 200, a WIF card with attribution, two `$BONK` candidates, and 400 for `token=hello`. The app and APK are unchanged.
+- **Tags** `cp5`, `cp6` and `cp7` were added afterwards, on the last commit recording each checkpoint.
+
 The demo stays on Solana devnet. Live Jupiter quote and simulation evidence is in [CP6](CP6.md). Mainnet settlement testing was deferred at the user's direction.

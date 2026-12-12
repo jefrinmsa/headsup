@@ -36,7 +36,7 @@ Contents:
 - `token`: matches the mint rule (base58, 32–44 characters, decodes to 32 bytes) or the ticker rule (`^\$[A-Za-z][A-Za-z0-9]{1,9}$`).
 - `wallet`, `taker` and `mint`: mint rule.
 - `amount`: positive u64 in base units, encoded as a decimal string.
-- Query values are never logged in production. Logs hold the path, status and duration only.
+- Query values are never logged in production. Logs hold the path, status and duration only. Cloudflare's automatic invocation logs are off (`observability.logs.invocation_logs: false` in `wrangler.jsonc`), because they store the full request URL and their redaction only hides parameters whose names look secret (`token`, `key`, …), not `wallet`, `mint`, `taker` or `amount`.
 - `/v1/watch/*`: POST only (others → 405), `content-type: application/json`, no query parameters. `blockhash`: base58 of 32 bytes. The shape checks for `cosign` are listed in ADR-008. The Worker never sends to Solana: the app submits the co-signed transaction to devnet itself.
 
 ## 2. Response schemas

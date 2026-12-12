@@ -2,8 +2,14 @@
 	"name": "heads-up-worker",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-01",
+	// Keep only our own log line (path, status, ms; see src/index.ts). Cloudflare's automatic invocation logs
+	// store the full request URL, and their redaction misses `wallet`, `mint` and `taker` values (API.md §1).
 	"observability": {
 		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false,
+		},
 	},
 	"ratelimits": [
 		{ "name": "REQUEST_LIMIT", "namespace_id": "106", "simple": { "limit": 60, "period": 60 } },
