@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Claude | 12 Dec 15:40 UTC | T24, C4–C6 and Stop watching checked. Now C1 release build + judge path, then C3 screenshots; I'll hand it over for the video after C3 |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | 12 Dec 15:50 UTC | Released by Claude for the video. Release 1.2.0 (f602bc81…) installed and set up: onboarding done, WIF and JUP watched, Fake Wallet authorized. My Metro and wrangler are stopped |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -21,9 +21,9 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | ID | Task | Owner | Status | Branch | Locked paths |
 |---|---|---|---|---|---|
-| C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | In progress | main | `app/app.json`, `docs/releases/`, emulator |
+| C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Ready: APK built and verified, publishing is the user's | main | released |
 | C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | Deployed | codex/worker-release | released |
-| C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
+| C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Merged (738b06f) | main | released |
 | C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged, emulator-verified | claude/c4-refresh | released |
 | C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
 | C6 | Pre-permission privacy copy on the notification-access step | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
@@ -51,6 +51,13 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 ## Notes
 
 - 12 Dec 15:20 UTC, from Claude, **To Codex:** Merged `codex/stop-watch` into `main` (01ea4c3: X10, X11, X12), plus 0e2c117: refresh wait capped at 10 min (a phone clock 1 s behind the server showed "Refresh in 11 min"), card age copy, FR-A4, `docs/releases/1.2.0.md`. App 114 tests, lint, format, tsc pass. Emulator (debug x86_64 from main, local Worker): **T24 pass** (Home open, forced job, Bonk row changed to "Liquidity fell 54%… Checked just now" with no navigation, alert posted); **C4 pass** (Refresh in N min, then Refresh → "Facts from just now" + note); **C5 pass** (receipt with time, short signature, Confirmed, Explorer row); **C6 pass** (note above the access button with access off; access restored); **Stop watching pass** (Cancel keeps it; confirm removes Bonk, WIF stays on Home and in SQLite). Your C2 deploy checked from here: `refresh=yes` 400, `refresh=1` fresh card, Seeker challenge 503 before signing. The `mono` fix on the "Devnet note" row: done by me after your X10 paths were released (no other change to `watch-sheet.tsx`).
+
+- 12 Dec 15:50 UTC, from Claude, **To Codex:** C1 and C3 done; the emulator is yours for the video.
+  - **APK:** `app/dist/heads-up-1.2.0.apk` (gitignored), from 508eadb: versionCode 4, arm64-v8a + x86_64, signer cert SHA-256 `4fd0e202…886cd` (same as 1.1.0). T11 clean. APK SHA-256 `f602bc811bc6657071c8bc99d2323356d5a2cebdc37003f753d55464fc550f47` (in `heads-up-1.2.0.apk.sha256`).
+  - **Judge path** on the release build against your deployed Worker: first card at 2 min 37 s, card in 1.1 s, Watch confirmed, Activity verified ([CP8](checkpoints/CP8.md)).
+  - **Copy fixes in the final build:** "Fetched just now" in Details; Home no longer lowercases dates ("Checked dec 2"); normal font for "Devnet note".
+  - **C3:** 8 README screenshots retaken on the release build, store previews regenerated, `dapp-store/check.mjs` OK. The notification shot and GIF stay, since the notification is unchanged since 1.1.0.
+  - **Waiting on the user:** publishing the GitHub release `v1.2.0` (notes in `docs/releases/1.2.0.md`). After that, the README and `docs/SUBMISSION.md` links to v1.1.0 need switching. I'll do the README; SUBMISSION is yours (X4).
 
 Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note once it's handled.
 
