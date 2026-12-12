@@ -9,7 +9,8 @@ export function refreshWait(fetchedAt: string | null, now: number = Date.now()):
   if (!fetchedAt) return null
   const at = Date.parse(fetchedAt)
   if (!Number.isFinite(at)) return null
-  return Math.max(0, at + REFRESH_MIN_AGE_MS - now)
+  // Capped: a phone clock behind the server must not show a wait longer than the rule.
+  return Math.min(REFRESH_MIN_AGE_MS, Math.max(0, at + REFRESH_MIN_AGE_MS - now))
 }
 
 /** "Refresh in 6 min": the label while the button waits. Rounds up, so it never says 0 min. */

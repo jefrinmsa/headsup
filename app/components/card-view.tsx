@@ -73,7 +73,7 @@ export function CardView({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} testID="card-age">
               <Icon name="schedule" size={16} color={color.ink2} />
               <Text style={[type.footnote, { color: color.ink2, flex: 1 }]}>
-                {factsAge(Date.parse(card.fetchedAt))} · cached up to 1 h
+                {factsAge(Date.parse(card.fetchedAt))}
               </Text>
               {refresh && refresh.wait !== null ? <RefreshControl refresh={refresh} /> : null}
             </View>
@@ -156,7 +156,14 @@ export function CardView({
         </Group>
       ) : null}
 
-      <Group label="All facts" footer={card.fetchedAt ? factsAge(Date.parse(card.fetchedAt)) : undefined}>
+      <Group
+        label="All facts"
+        footer={
+          card.fetchedAt
+            ? `${factsAge(Date.parse(card.fetchedAt))}. Heads Up keeps facts for up to 1 hour; Refresh gets newer ones once they are 10 min old.`
+            : undefined
+        }
+      >
         {factRows(f).map((r) => (
           <Row
             key={r.key}

@@ -13,6 +13,12 @@ describe('refreshWait', () => {
     expect(refreshWait(iso(at), at + 50 * 60_000)).toBe(0)
   })
 
+  it('never waits longer than 10 min when the phone clock is behind the server', () => {
+    expect(refreshWait(iso(at), at - 1)).toBe(REFRESH_MIN_AGE_MS)
+    expect(waitLabel(refreshWait(iso(at), at - 1) ?? 0)).toBe('Refresh in 10 min')
+    expect(refreshWait(iso(at), at - 5 * 60_000)).toBe(REFRESH_MIN_AGE_MS)
+  })
+
   it('has nothing to refresh without a fetch time', () => {
     expect(refreshWait(null, at)).toBeNull()
     expect(refreshWait('not a date', at)).toBeNull()
