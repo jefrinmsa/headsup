@@ -40,7 +40,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X8 | Devnet availability and video copy | Codex | Merged | codex/devnet-copy | released |
 
-| X9 | Unavailable Seeker UI and pre-sign regression check | Codex | In progress | codex/seeker-availability | app/components/seeker-check.tsx, app/lib/seeker.test.ts, docs/TEST_PLAN.md |
+| X9 | Unavailable Seeker UI and pre-sign regression check | Codex | Merged | codex/seeker-availability | released |
 
 ## Notes
 
