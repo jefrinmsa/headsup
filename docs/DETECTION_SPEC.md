@@ -148,4 +148,4 @@ One JSON object per line:
 | `expect.tickers` | Exact expected tickers (only checked when no mints) |
 | `note` | Optional: why the case exists |
 
-Kotlin test (`DetectorCorpusTest`): for every line, `Detector.detect(text)` must equal `expect`. Targets: 0 false positives, ≥ 98% recall. The seed corpus has about 40 cases; grow it to 200+ during M2 by adding real-world shapes (multi-line calls, emojis, links containing mints, pump.fun URLs).
+Kotlin test (`DetectorCorpusTest`): for every line, `Detector.detect(text)` must equal `expect`. Targets: 0 false positives, ≥ 98% recall. The corpus has 114 cases (the test requires at least 100, per IMPLEMENTATION_PLAN M2.4): link shapes (pump.fun, dexscreener, birdeye, solscan, jup.ag, query values), markdown and code formatting, multi-line call templates, the 4,000-character cap, look-alikes (signatures, Bitcoin and EVM addresses, UUIDs) and ticker edge cases. Mints from m041 on are synthetic keys, apart from a few well-known ones (WIF, BONK, JUP, USDC, wSOL). Keep adding real-world shapes as they appear.

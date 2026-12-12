@@ -26,7 +26,7 @@ class DetectorCorpusTest {
   @Test
   fun corpusMatchesExpectations() {
     val lines = corpusFile().readLines(Charsets.UTF_8).filter { it.isNotBlank() }
-    assertTrue("corpus should have at least 40 cases", lines.size >= 40)
+    assertTrue("corpus should have at least 100 cases (M2.4)", lines.size >= 100)
     val failures = mutableListOf<String>()
     var expectedMints = 0
     var foundMints = 0
