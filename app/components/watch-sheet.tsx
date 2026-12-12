@@ -21,6 +21,7 @@ import {
 import type { CardFacts } from '@/lib/worker'
 import { HeadsUpListener } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
+import { dateTime } from '@/utils/time'
 
 const STEP_TEXT: Record<WatchStep | 'connecting', string> = {
   connecting: 'Connect in your wallet…',
@@ -34,7 +35,7 @@ const ORDER: (WatchStep | 'connecting')[] = ['connecting', 'preparing', 'signing
 type Phase =
   | { kind: 'idle' }
   | { kind: 'running'; step: WatchStep | 'connecting'; connected: boolean }
-  | { kind: 'done'; result: WatchResult }
+  | { kind: 'done'; result: WatchResult; at: number }
   | { kind: 'failed'; message: string }
 
 export function WatchSheet({
@@ -96,7 +97,7 @@ export function WatchSheet({
         )
       }
       haptic('success')
-      setPhase({ kind: 'done', result })
+      setPhase({ kind: 'done', result, at })
       onWatched?.()
     } catch (e) {
       // Debug builds only: the error's code/name (never transaction bytes or addresses), so 'unexpected' can be traced.
@@ -143,11 +144,35 @@ export function WatchSheet({
                 ? 'Watching. Devnet confirmed the note.'
                 : 'Watching. The note was sent; devnet has not confirmed it yet.'}
             </Text>
-            <Text style={[type.subhead, { textAlign: 'center' }]}>
-              It is on your Home screen under “Watching”. Heads Up checks it about every hour and tells you when
-              something changes a lot.
-            </Text>
+            <Text style={[type.subhead, { textAlign: 'center' }]}>It is on your Home screen under “Watching”.</Text>
           </View>
+          <Group label="Receipt" testID="watch-receipt">
+            <Row icon="schedule" title="Watched" value={dateTime(phase.at)} />
+            <Row icon="receipt_long" title="Devnet note" value={ellipsify(phase.result.signature, 6)} mono />
+            <Row
+              icon={phase.result.status === 'confirmed' ? 'check_circle' : 'pending'}
+              iconTone={phase.result.status === 'confirmed' ? 'positive' : undefined}
+              title="Status"
+              value={phase.result.status === 'confirmed' ? 'Confirmed' : 'Sent, not confirmed yet'}
+            />
+          </Group>
+          <Group
+            label="How alerts work"
+            footer="The note is public: anyone can see that this wallet watched this token. It costs you nothing."
+          >
+            <Row
+              icon="smartphone"
+              iconTone="accent"
+              title="Alerts come from this phone"
+              subtitle="About every hour Heads Up re-checks the facts and notifies you when something changes a lot"
+            />
+            <Row
+              icon="public"
+              iconTone="accent"
+              title="The devnet note is only a record"
+              subtitle="It shows you watched this token. It doesn't run the alerts, and deleting the app stops them"
+            />
+          </Group>
           <Code>{watchMemo(mint)}</Code>
           <Button
             kind="tonal"
