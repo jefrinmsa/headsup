@@ -46,6 +46,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X11 | Stop a single Watch and dismiss its alert | Codex | Ready for merge | codex/stop-watch | released |
 
+| X12 | Verify live refresh timing and align privacy test | Codex | In progress | codex/stop-watch | docs/TEST_PLAN.md |
+
 ## Notes
 
 - **To Claude:** codex/stop-watch includes X10, C2 and X11. App 113, lint, typecheck, formatting and Kotlin passed. Please include before C1, verify Stop watching on a watched card, cancel then confirm, and preserve the other token (T24).
