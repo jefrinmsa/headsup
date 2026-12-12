@@ -7,23 +7,15 @@ import { HeadsUpListener } from '@/modules/headsup-listener'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Button, Callout, Group, haptic, Pad, Row } from '@/components/ui'
 import { AppConfig } from '@/constants/app-config'
-import { checkSeeker, currentStatus, SEEKER_MESSAGES, SeekerError, type SeekerStatus } from '@/lib/seeker'
+import {
+  checkSeeker,
+  currentStatus,
+  seekerSummary,
+  SEEKER_MESSAGES,
+  SeekerError,
+  type SeekerStatus,
+} from '@/lib/seeker'
 import { getSeekerStatus, setSeekerStatus } from '@/lib/storage'
-
-/** Plain words for a check result. Exported for tests of the copy. */
-export function seekerSummary(s: SeekerStatus): { title: string; body: string } {
-  if (!s.seeker)
-    return {
-      title: 'No Seeker Genesis Token found',
-      body: `This wallet doesn't hold one. Watch still works: Heads Up pays the fee for up to ${s.watchLimitPerHour} tokens an hour.`,
-    }
-  const devices = s.devices === 1 ? '1 Seeker' : `${s.devices} Seekers`
-  const until = s.expiresAt ? ` Verified until ${new Date(s.expiresAt).toLocaleDateString()}.` : ''
-  return {
-    title: 'Seeker verified',
-    body: `This wallet holds the Genesis Token of ${devices}. Heads Up pays the Watch fee for up to ${s.watchLimitPerHour} tokens an hour per phone.${until}`,
-  }
-}
 
 export function SeekerCheck() {
   const { account, signIn } = useSeekerWallet()
