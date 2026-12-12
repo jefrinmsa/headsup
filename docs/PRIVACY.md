@@ -23,7 +23,7 @@ Heads Up asks for **notification access**, which is a sensitive permission. This
 | **Holdings opt-in:** your public wallet address on mint lookups | Heads Up server and CoinGecko | To show your mainnet balance for that mint |
 | **Exit:** selected mint, amount, the token you receive (USDC or SKR), public wallet address and signed swap | Heads Up server and Jupiter | To quote and submit the swap on Solana Mainnet |
 | **Watch:** the token address, your public wallet address and the note your wallet signed | Heads Up server (it adds the fee payer's signature); the app then sends the note to Solana **devnet** | To pay the devnet fee and record the note `headsup:watch:<token>` |
-| **Watch alerts:** the address of each token you watch, about once an hour | Heads Up server, which asks CoinGecko | To tell you when its liquidity, issuer powers, top holders or price change a lot |
+| **Watch alerts:** up to 25 watched addresses per check, rotating through longer lists. Android schedules checks about hourly. Manual checks use the same limit | Heads Up server, which asks CoinGecko | To tell you when its liquidity, issuer powers, top holders or price change a lot |
 | **.skr name (when a wallet is connected):** your public wallet address | Heads Up server, which reads its `.skr` name on Solana Mainnet through an RPC provider (cached for 1 hour) | To show your name beside the address |
 | **Seeker check (only when you tap Verify my Seeker):** your public wallet address and a signed sign-in message | Heads Up server, which reads your wallet's Seeker Genesis Token on Solana Mainnet through an RPC provider | To give Seeker owners a higher Watch allowance |
 

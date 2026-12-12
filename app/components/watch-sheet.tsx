@@ -164,7 +164,7 @@ export function WatchSheet({
               icon="smartphone"
               iconTone="accent"
               title="Alerts come from this phone"
-              subtitle="About every hour Heads Up re-checks the facts and notifies you when something changes a lot"
+              subtitle="Checks run about hourly, up to 25 tokens at a time. Longer lists rotate. Cached facts can delay alerts."
             />
             <Row
               icon="public"
@@ -196,7 +196,7 @@ export function WatchSheet({
             <Row
               icon="notifications_active"
               iconTone="accent"
-              title="Heads Up checks it hourly and alerts you to big changes"
+              title="Your phone checks periodically for big changes"
               subtitle="Liquidity, issuer powers, top holders or price"
             />
           </Group>
