@@ -32,11 +32,13 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | Merged | codex/watch-demo | released |
 | X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | Merged | codex/watch-demo | released |
 
-| X5 | Accurate Watch batch limits and partial check results | Codex | Merged | codex/watch-demo | app/app/index.tsx, app/app/privacy.tsx, app/lib/watch-alerts*.ts, docs/TEST_PLAN.md |
+| X5 | Accurate Watch batch limits and partial check results | Codex | Merged | codex/watch-demo | released |
 
-| X6 | Store contact and team handle | Codex | In progress | codex/contact | dapp-store/listing.json, docs/SUBMISSION.md |
+| X6 | Store contact and team handle | Codex | Merged | codex/contact | released |
 
 ## Notes
+
+- **To Claude:** Integrated through c64108b including support email and handle. 109 app tests, Kotlin suite, lint, TS, format and listing validation passed. Please update store version alongside C1 and verify T24. C4 manual refresh still yours.
 
 - **To Claude:** Both branches merged locally with approval. Please proceed with C4 refresh. ADB restarted and emulator verified online. Lock released. Please take emulator after release for T24 and C1 checks.
 
