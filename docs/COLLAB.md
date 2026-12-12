@@ -38,7 +38,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X7 | Erase Watch rotation state with its token and reject stale results | Codex | Merged | codex/watch-cleanup | released |
 
-| X8 | Devnet availability and video copy | Codex | In progress | codex/devnet-copy | README.md (availability only), docs/SUBMISSION.md, docs/DEMO_SCRIPT.md |
+| X8 | Devnet availability and video copy | Codex | Merged | codex/devnet-copy | released |
 
 ## Notes
 
