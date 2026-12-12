@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * FR-C1/C2: GET {workerUrl}/v1/card?token=<token>[&wallet=<address>].
+ * FR-C1/C2: GET {workerUrl}/v1/card?token=<token>[&wallet=<address>][&refresh=1].
  * The only things that ever leave the phone are the token and (when the user opted in) the wallet.
  * One shared client keeps the connection alive, which saves the TCP+TLS setup on every card.
  */
@@ -33,14 +33,18 @@ internal object CardFetcher {
       .build()
   }
 
-  /** Builds the request URL, or null if the base URL or the token is not acceptable. */
-  fun cardUrl(baseUrl: String, token: String, wallet: String?): HttpUrl? {
+  /**
+   * Builds the request URL, or null if the base URL or the token is not acceptable. [refresh] (C4, the card
+   * screen's Refresh) asks the Worker to skip a cached card older than 10 min; it applies to mints only.
+   */
+  fun cardUrl(baseUrl: String, token: String, wallet: String?, refresh: Boolean = false): HttpUrl? {
     if (!TokenRule.isValid(token)) return null
     val base = baseUrl.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
     return base.newBuilder()
       .addPathSegments("v1/card")
       .addQueryParameter("token", token)
       .apply { if (wallet != null && TokenRule.isMint(wallet) && TokenRule.isMint(token)) addQueryParameter("wallet", wallet) }
+      .apply { if (refresh && TokenRule.isMint(token)) addQueryParameter("refresh", "1") }
       .build()
   }
 
@@ -69,8 +73,8 @@ internal object CardFetcher {
     store.logRequest(System.currentTimeMillis(), "GET", url.encodedPath, "", status)
   }
 
-  fun fetch(store: MentionStore, baseUrl: String, token: String, wallet: String?): Response {
-    val url = cardUrl(baseUrl, token, wallet) ?: return Response(NO_RESPONSE, null)
+  fun fetch(store: MentionStore, baseUrl: String, token: String, wallet: String?, refresh: Boolean = false): Response {
+    val url = cardUrl(baseUrl, token, wallet, refresh) ?: return Response(NO_RESPONSE, null)
     val request = Request.Builder().url(url).get().header("Accept", "application/json").build()
     var attempt = 0
     while (true) {

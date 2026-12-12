@@ -88,6 +88,58 @@ describe('/v1/card for a mint', () => {
 	});
 });
 
+describe('/v1/card refresh=1 (C4)', () => {
+	const MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+	const routes = (status = 200) => ({
+		[`tokens/${MINT}/info`]: { status, body: wifInfo },
+		[`tokens/${MINT}/pools`]: { status, body: wifPools },
+	});
+	const at = (deps: Deps, t: number): Deps => ({ ...deps, now: () => t });
+	const card = async (r: Response) => (await r.json()) as { type: string; cache: string; fetched_at: string };
+
+	it('serves the cached card when it is younger than 10 min, and refetches once it is older', async () => {
+		await testEnv.CARDS.delete(`card:${MINT}`);
+		const { deps, calls } = fakeCg(routes());
+		const first = await card(await get(`/v1/card?token=${MINT}`, deps));
+		expect(first.cache).toBe('miss');
+		expect(calls).toHaveLength(2);
+
+		const early = await card(await get(`/v1/card?token=${MINT}&refresh=1`, at(deps, NOW + 9 * 60_000)));
+		expect(early.cache).toBe('hit');
+		expect(early.fetched_at).toBe(first.fetched_at);
+		expect(calls).toHaveLength(2);
+
+		const late = await card(await get(`/v1/card?token=${MINT}&refresh=1`, at(deps, NOW + 10 * 60_000)));
+		expect(late.cache).toBe('miss');
+		expect(Date.parse(late.fetched_at)).toBe(NOW + 10 * 60_000);
+		expect(calls).toHaveLength(4);
+
+		const again = await card(await get(`/v1/card?token=${MINT}&refresh=1`, at(deps, NOW + 11 * 60_000)));
+		expect(again.cache).toBe('hit');
+		expect(calls).toHaveLength(4);
+	});
+
+	it('keeps the cached facts when the refresh fails', async () => {
+		await testEnv.CARDS.delete(`card:${MINT}`);
+		const ok = fakeCg(routes());
+		const first = await card(await get(`/v1/card?token=${MINT}`, ok.deps));
+		const down = fakeCg(routes(500));
+		const r = await card(await get(`/v1/card?token=${MINT}&refresh=1`, at(down.deps, NOW + 20 * 60_000)));
+		expect(r.type).toBe('card');
+		expect(r.cache).toBe('hit');
+		expect(r.fetched_at).toBe(first.fetched_at);
+		expect(down.calls.length).toBeGreaterThan(0);
+	});
+
+	it('rejects any refresh value but 1, and a repeated refresh', async () => {
+		const { deps } = fakeCg(routes());
+		for (const q of ['refresh=0', 'refresh=true', 'refresh=', 'refresh=1&refresh=1']) {
+			const r = await get(`/v1/card?token=${MINT}&${q}`, deps);
+			expect(r.status, q).toBe(400);
+		}
+	});
+});
+
 describe('/v1/card for a ticker', () => {
 	it('returns candidates and sends only the ticker upstream', async () => {
 		const { deps, calls } = fakeCg({ 'search/pools': { status: 200, body: searchWif } });

@@ -23,5 +23,8 @@ class CardFetcherUrlTest {
   @Test fun cardUrlHasOnlyTheToken() {
     assertEquals("$base/v1/card?token=$wif", CardFetcher.cardUrl(base, wif, null).toString())
     assertNull(CardFetcher.cardUrl(base, "notatoken", null))
+    // C4: refresh=1 only when asked, and only for mints (tickers have no refreshable cache).
+    assertEquals("$base/v1/card?token=$wif&refresh=1", CardFetcher.cardUrl(base, wif, null, refresh = true).toString())
+    assertEquals("$base/v1/card?token=%24WIF", CardFetcher.cardUrl(base, "\$WIF", null, refresh = true).toString())
   }
 }

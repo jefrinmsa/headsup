@@ -40,22 +40,26 @@ export function isTicker(s: string): boolean {
 }
 
 export type CardQuery =
-	| { ok: true; kind: 'mint'; token: string; wallet: string | null }
-	| { ok: true; kind: 'ticker'; token: string; wallet: string | null }
+	| { ok: true; kind: 'mint'; token: string; wallet: string | null; refresh: boolean }
+	| { ok: true; kind: 'ticker'; token: string; wallet: string | null; refresh: boolean }
 	| { ok: false; error: 'unknown_param' | 'invalid_token' | 'invalid_wallet' | 'missing_token' };
 
-const CARD_PARAMS = new Set(['token', 'wallet']);
+const CARD_PARAMS = new Set(['token', 'wallet', 'refresh']);
 
 /** Parses and validates `/v1/card` query parameters. Tickers are normalised to upper case. */
 export function parseCardQuery(params: URLSearchParams): CardQuery {
 	for (const key of params.keys()) if (!CARD_PARAMS.has(key)) return { ok: false, error: 'unknown_param' };
-	if (params.getAll('token').length > 1 || params.getAll('wallet').length > 1) return { ok: false, error: 'unknown_param' };
+	if (params.getAll('token').length > 1 || params.getAll('wallet').length > 1 || params.getAll('refresh').length > 1)
+		return { ok: false, error: 'unknown_param' };
+	const refreshRaw = params.get('refresh');
+	if (refreshRaw !== null && refreshRaw !== '1') return { ok: false, error: 'unknown_param' };
+	const refresh = refreshRaw === '1';
 	const token = params.get('token');
 	if (token === null || token === '') return { ok: false, error: 'missing_token' };
 	const walletRaw = params.get('wallet');
 	if (walletRaw !== null && !isPublicKey(walletRaw)) return { ok: false, error: 'invalid_wallet' };
 	const wallet = walletRaw ?? null;
-	if (isPublicKey(token)) return { ok: true, kind: 'mint', token, wallet };
-	if (isTicker(token)) return { ok: true, kind: 'ticker', token: token.toUpperCase(), wallet };
+	if (isPublicKey(token)) return { ok: true, kind: 'mint', token, wallet, refresh };
+	if (isTicker(token)) return { ok: true, kind: 'ticker', token: token.toUpperCase(), wallet, refresh };
 	return { ok: false, error: 'invalid_token' };
 }

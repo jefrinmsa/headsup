@@ -15,8 +15,8 @@ internal object CardPipeline {
   fun workerUrl(ctx: Context): String = Prefs.workerUrl(ctx)?.takeIf { it.isNotBlank() } ?: DEFAULT_WORKER_URL
 
   /** Raw fetch used by both the pipeline and the card screen (one client, one network log). */
-  fun fetch(ctx: Context, token: String): CardFetcher.Response =
-    CardFetcher.fetch(MentionStore.get(ctx), workerUrl(ctx), token, Prefs.wallet(ctx))
+  fun fetch(ctx: Context, token: String, refresh: Boolean = false): CardFetcher.Response =
+    CardFetcher.fetch(MentionStore.get(ctx), workerUrl(ctx), token, Prefs.wallet(ctx), refresh)
 
   /** Fetch, notify, record. [startedAt] is when the notification reached the listener (or left the flood queue). */
   fun run(ctx: Context, mentionId: Long, token: String, sourcePackage: String, startedAt: Long) {

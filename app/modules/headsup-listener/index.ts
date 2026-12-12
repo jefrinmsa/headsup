@@ -81,7 +81,7 @@ type HeadsUpListenerNative = {
   setConfig(workerUrl: string, wallet: string | null, personalise: boolean): Promise<void>
   getMentions(limit: number): Promise<Mention[]>
   getNetworkLog(limit: number): Promise<NetworkLogEntry[]>
-  fetchCard(token: string): Promise<RawCardResponse>
+  fetchCard(token: string, refresh?: boolean): Promise<RawCardResponse>
   dismissCard(token: string): void
   postTestNotification(): Promise<boolean>
   logRequest(method: 'GET' | 'POST', path: string, query: string, status: number): Promise<void>
@@ -108,7 +108,7 @@ export const HeadsUpListener = {
     native.setConfig(cfg.workerUrl, cfg.wallet ?? null, cfg.personalise),
   getMentions: (limit = 50) => native.getMentions(limit),
   getNetworkLog: (limit = 50) => native.getNetworkLog(limit),
-  fetchCard: (token: string) => native.fetchCard(token),
+  fetchCard: (token: string, refresh?: boolean) => (refresh ? native.fetchCard(token, true) : native.fetchCard(token)),
   dismissCard: (token: string) => native.dismissCard(token),
   /** Posts the sample chat message (WIF mint). false = notifications are blocked, nothing posted. */
   postTestNotification: () => native.postTestNotification(),

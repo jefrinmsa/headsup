@@ -46,7 +46,8 @@ export type WorkerResult = Card | Candidates | Unknown | ErrorCard | Invalid
 
 /** Raw answer from the transport: HTTP status (0 = no response) and body text. */
 export type RawResponse = { status: number; body: string | null }
-export type Transport = (token: string) => Promise<RawResponse>
+/** `refresh` (C4) asks the Worker for newer facts when its cached card is at least 10 min old. */
+export type Transport = (token: string, opts?: { refresh?: boolean }) => Promise<RawResponse>
 
 const TICKER = /^\$[A-Za-z][A-Za-z0-9]{1,9}$/
 const ERROR_MESSAGE = "Couldn't load facts"
@@ -158,10 +159,14 @@ export function parseCard(token: string, raw: RawResponse): WorkerResult {
 }
 
 /** Validates first: an invalid token never reaches the transport (T18). */
-export async function fetchCard(token: string, transport: Transport): Promise<WorkerResult> {
+export async function fetchCard(
+  token: string,
+  transport: Transport,
+  opts?: { refresh?: boolean },
+): Promise<WorkerResult> {
   if (!isValidToken(token)) return { type: 'invalid', token }
   try {
-    return parseCard(token, await transport(token))
+    return parseCard(token, await (opts?.refresh ? transport(token, { refresh: true }) : transport(token)))
   } catch {
     return errorCard(token)
   }

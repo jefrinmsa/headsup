@@ -13,6 +13,8 @@ import { executeExit, exitQuote } from './jupiter';
 
 export const VERSION = '0.2.0';
 const CARD_TTL_S = 3600;
+/** C4: a manual refresh bypasses the cache only for a card at least this old, so each mint costs CoinGecko at most ~6 extra fetches an hour. */
+export const REFRESH_MIN_AGE_S = 600;
 const DEFAULT_RETRY_S = 30;
 
 export type Deps = { fetch: FetchFn; now: () => number; sgtLookup?: SgtLookup | null; skrLookup?: SkrLookup | null };
@@ -64,7 +66,7 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
 		if (!q.ok) return json({ error: q.error }, 400);
 		if (q.kind === 'ticker') return json(await tickerCard(q.token, env, deps));
 		const [card, held] = await Promise.all([
-			mintCard(q.token, env, deps),
+			mintCard(q.token, env, deps, q.refresh),
 			q.wallet ? holding(env, deps.fetch, q.wallet, q.token) : undefined,
 		]);
 		if (card.type === 'card' && held) return json({ ...card, held });
@@ -146,6 +148,9 @@ async function handleSeeker(req: Request, url: URL, env: Env, deps: Deps): Promi
 	if (url.pathname === '/v1/seeker/challenge') {
 		const b = await readJson(req, []);
 		if (!b) return json({ error: 'invalid_body' }, 400);
+		// Without a mainnet RPC the check can't finish, so don't ask the wallet for a pointless signature.
+		const lookup = deps.sgtLookup !== undefined ? deps.sgtLookup : rpcLookup(env);
+		if (!lookup) return json({ error: 'seeker_check_unavailable', message: 'The Seeker check is not available right now' }, 503);
 		try {
 			return json(await issueChallenge(env, deps.now()));
 		} catch {
@@ -192,10 +197,18 @@ function errorCard(token: string, retry?: number): ErrorCard {
 	return { type: 'error', token, message: "Couldn't load facts", retry_after_s: retry ?? DEFAULT_RETRY_S };
 }
 
-async function mintCard(mint: string, env: Env, deps: Deps): Promise<AnyCard> {
+/** True when a manual refresh may skip this cached card: a full card whose facts are at least REFRESH_MIN_AGE_S old. */
+export function refreshable(cached: Card | Unknown, now: number): boolean {
+	if (cached.type !== 'card') return false;
+	const at = Date.parse(cached.fetched_at);
+	return Number.isFinite(at) && now - at >= REFRESH_MIN_AGE_S * 1000;
+}
+
+async function mintCard(mint: string, env: Env, deps: Deps, refresh = false): Promise<AnyCard> {
 	const key = `card:${mint}`;
 	const cached = await readCache<Card | Unknown>(env, key);
-	if (cached) {
+	const bypass = cached !== null && refresh && refreshable(cached, deps.now());
+	if (cached && !bypass) {
 		stats.cacheHits++;
 		return withHit(cached);
 	}
@@ -211,6 +224,8 @@ async function mintCard(mint: string, env: Env, deps: Deps): Promise<AnyCard> {
 	if (failed.length > 0) {
 		stats.cgOk = false;
 		const retry = failed.map((r) => (!r.ok ? r.retryAfterS : undefined)).find((v) => v !== undefined);
+		// A failed refresh keeps the facts the user already had rather than replacing them with an error.
+		if (cached) return withHit(cached);
 		return errorCard(mint, retry);
 	}
 	stats.cgOk = true;

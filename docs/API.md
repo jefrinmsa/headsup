@@ -21,7 +21,7 @@ Contents:
 
 | Method | Path | Query / body | Response | Pri |
 |---|---|---|---|---|
-| GET | `/v1/card` | `token` (mint or `$TICKER`, required), `wallet` (optional, base58 32-byte) | `Card` \| `Candidates` \| `Unknown` \| `ErrorCard` | P0 |
+| GET | `/v1/card` | `token` (mint or `$TICKER`, required), `wallet` (optional, base58 32-byte), `refresh` (optional, exactly `1`) | `Card` \| `Candidates` \| `Unknown` \| `ErrorCard` | P0 |
 | GET | `/health` | none | `{ ok, cg_ok, cache_hits, cache_misses, version }` | P0 |
 | POST | `/v1/watch/prepare` | JSON `{ mint, wallet, blockhash }` (exactly these keys, ≤ 4 KB) | `{ transaction: base64 (unsigned v0 wire tx), fee_payer, memo }` | P0 (P4) |
 | POST | `/v1/watch/cosign` | JSON `{ transaction: base64 }` (wallet-signed tx from `prepare`) | `{ transaction: base64 (fully signed), mint }` | P0 (P4) |
@@ -234,8 +234,9 @@ curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
 | 400 | `/v1/seeker/verify`: unknown, used or expired nonce; signature not by `address` or message not the issued one | `{ "error": "expired_nonce" \| "invalid_signature" \| …, "message" }` |
 | 429 | Over 60 requests/min per IP; `/v1/watch/cosign`: over 10 per wallet per hour or 500 per day; for a verified Seeker owner (ADR-011) over 30 per phone (SGT mint) per hour or 500 per day from a separate Seeker pool | `{ "error": "rate_limited", … }` |
 | 503 | `/v1/watch/*` without a usable `DEVNET_FEE_PAYER_KEY` | `{ "error": "sponsor_unavailable", "message" }` |
-| 503 | `/v1/seeker/verify` without `MAINNET_RPC_URL`, or when mainnet can't be read (never reported as "no Seeker") | `{ "error": "seeker_check_unavailable", "message" }` |
+| 503 | `/v1/seeker/challenge` and `/v1/seeker/verify` without `MAINNET_RPC_URL` (the challenge is refused, so the wallet is never asked to sign), or `/v1/seeker/verify` when mainnet can't be read (never reported as "no Seeker") | `{ "error": "seeker_check_unavailable", "message" }` |
 | 502 | Upstream (Jupiter) failure on quote or execute | `{ "error": "upstream", "detail": "…" }` |
 
+- **`refresh=1`** (card screen's Refresh, C4): for a mint whose cached card is at least 10 min old (`fetched_at`), the Worker fetches fresh facts and re-caches them (`cache: "miss"`). A younger cached card is returned as is (`cache: "hit"`), so each mint costs CoinGecko at most about six extra fetches an hour. If the fresh fetch fails, the cached card is returned instead of an error. Ignored for tickers; any other value, or a repeated `refresh`, is `400 unknown_param`.
 - **CoinGecko failures** on `/v1/card` return 200 with `{ type: "error", message: "Couldn't load facts", retry_after_s }`, so a notification can still be shown.
 - **Timeouts:** CoinGecko 2 s per call (calls run in parallel); Jupiter 5 s.
