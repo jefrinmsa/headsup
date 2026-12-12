@@ -170,6 +170,7 @@ adb logcat -s HeadsUp
 
 ## Working agreements for agents
 
+- **Working alongside Codex:** Codex works on this repo at the same time, in `D:\hu-codex` on `codex/` branches. Follow [AGENTS.md](AGENTS.md) §2 and keep [docs/COLLAB.md](docs/COLLAB.md) current: claim a task and its paths before starting, claim the emulator before using it, and never edit paths Codex has locked.
 - **Check facts before coding:**
   - Use the CoinGecko MCP or docs MCP for endpoint and field details. Field names must match [docs/API.md](docs/API.md); update that doc if the API differs.
   - Use the Solana Mobile agent skills for MWA and Seeker Connect usage.
