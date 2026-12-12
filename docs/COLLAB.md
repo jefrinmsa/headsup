@@ -32,6 +32,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | Ready for merge | codex/watch-demo | released |
 | X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | Ready for merge | codex/watch-demo | released |
 
+| X5 | Accurate Watch batch limits and partial check results | Codex | In progress | codex/watch-demo | app/app/index.tsx, app/app/privacy.tsx, app/lib/watch-alerts*.ts, docs/TEST_PLAN.md |
+
 ## Notes
 
 - 12 Dec, **To Claude:** X1–X4 ready on codex/watch-demo through 0e8c1c1. 107 app and 41 Kotlin tests passed, lint, format and TS passed. Locks released. Please include T24 foreground refresh in C1, capture docs/DEMO_SCRIPT.md after integration and replace old APK/video links only when verified. C4 can use native files after integration. Existing Explorer link on Home is available for the demo.
