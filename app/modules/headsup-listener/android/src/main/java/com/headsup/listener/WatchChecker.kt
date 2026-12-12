@@ -46,21 +46,15 @@ internal object WatchChecker {
       val store = MentionStore.get(ctx)
       val now = System.currentTimeMillis()
       // Failed requests must also yield a turn, without changing the last successful check time.
-      val attempts = ctx.getSharedPreferences("watch_attempts", Context.MODE_PRIVATE)
-      val watches = store.watches()
-      val active = watches.map { it.mint }.toSet()
-      val prune = attempts.edit()
-      for (mint in attempts.all.keys - active) prune.remove(mint)
-      prune.apply()
-      val eligible = watches
+      val eligible = store.watches()
         .filter { force || it.checkedAt == null || now - it.checkedAt >= PERIOD_MS - FLEX_MS }
-      val due = watchBatch(eligible, MAX_PER_RUN) { attempts.getLong(it.mint, it.checkedAt ?: 0L) }
+      val due = watchBatch(eligible, MAX_PER_RUN) { it.attemptedAt ?: it.checkedAt ?: 0L }
       var checked = 0
       var alerts = 0
       for ((i, w) in due.withIndex()) {
         if (cancelled()) break
         if (i > 0) Thread.sleep(GAP_MS)
-        attempts.edit().putLong(w.mint, System.currentTimeMillis()).apply()
+        if (!store.beginAttempt(w, System.currentTimeMillis())) continue
         val snap = try {
           val resp = CardPipeline.fetch(ctx, w.mint)
           WatchCard.parse(resp.status, resp.body)
@@ -71,15 +65,18 @@ internal object WatchChecker {
         val base = w.base ?: snap.facts
         val current = WatchRules.changes(base, snap.facts)
         val fresh = WatchRules.newAlerts(current, w.alerted)
-        val posted = fresh.isNotEmpty() && post(ctx, w.mint, w.symbol, current, fresh)
-        if (posted) alerts++
-        // A change counts as told only once its notification was posted, so a blocked one is retried next time.
-        val remembered = if (fresh.isEmpty() || posted) WatchRules.keys(current) else WatchRules.keys(current) intersect w.alerted
-        store.recordCheck(w.mint, snap.facts, System.currentTimeMillis(), snap.fetchedAt, remembered, setBase = w.base == null)
-        checked++
-        if (posted) MentionBus.emit("onWatchUpdate", android.os.Bundle())
-        if (Prefs.isDebuggable(ctx)) {
-          Log.d(HeadsUpListenerService.TAG, "watch token=${w.mint} changes=${WatchRules.encodeKeys(WatchRules.keys(current))} new=${fresh.size}")
+        if (cancelled()) break
+        store.finishIfCurrent(w) {
+          val posted = fresh.isNotEmpty() && post(ctx, w.mint, w.symbol, current, fresh)
+          if (posted) alerts++
+          // A change counts as told only once its notification was posted, so a blocked one is retried next time.
+          val remembered = if (fresh.isEmpty() || posted) WatchRules.keys(current) else WatchRules.keys(current) intersect w.alerted
+          store.recordCheck(w.mint, snap.facts, System.currentTimeMillis(), snap.fetchedAt, remembered, setBase = w.base == null)
+          checked++
+          if (posted) MentionBus.emit("onWatchUpdate", android.os.Bundle())
+          if (Prefs.isDebuggable(ctx)) {
+            Log.d(HeadsUpListenerService.TAG, "watch token=${w.mint} changes=${WatchRules.encodeKeys(WatchRules.keys(current))} new=${fresh.size}")
+          }
         }
       }
       if (checked > alerts) MentionBus.emit("onWatchUpdate", android.os.Bundle())

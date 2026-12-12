@@ -10,6 +10,11 @@ import android.database.sqlite.SQLiteOpenHelper
  * message text, a title or a conversation name: only tokens, the source app, timings and public token facts.
  */
 internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper(ctx, DB_NAME, null, DB_VERSION) {
+  init {
+    // Remove the pre-release scheduler cache. Attempts now share the lifetime of the watch row.
+    ctx.deleteSharedPreferences("watch_attempts")
+  }
+
   override fun onCreate(db: SQLiteDatabase) {
     db.execSQL(
       """CREATE TABLE mentions (
@@ -35,6 +40,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
 
   override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     if (oldVersion < 2) createWatches(db)
+    else if (oldVersion < 3) db.execSQL("ALTER TABLE watches ADD COLUMN attempted_at INTEGER")
   }
 
   /**
@@ -50,6 +56,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
            base TEXT,
            last TEXT,
            checked_at INTEGER,
+           attempted_at INTEGER,
            data_at INTEGER,
            alerted TEXT NOT NULL DEFAULT '')"""
     )
@@ -125,6 +132,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
     val base: WatchFacts?,
     val last: WatchFacts?,
     val checkedAt: Long?,
+    val attemptedAt: Long?,
     val dataAt: Long?,
     val alerted: Set<String>,
   )
@@ -144,6 +152,9 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
       if (base != null) {
         put("base", base.toJson())
         put("last", base.toJson())
+        putNull("checked_at")
+        putNull("data_at")
+        putNull("attempted_at")
         put("alerted", "")
       }
     }
@@ -182,7 +193,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
   /** Newest watch first. */
   fun watches(): List<Watch> =
     readableDatabase.rawQuery(
-      "SELECT mint, symbol, watched_at, base, last, checked_at, data_at, alerted FROM watches ORDER BY watched_at DESC",
+      "SELECT mint, symbol, watched_at, base, last, checked_at, data_at, alerted, attempted_at FROM watches ORDER BY watched_at DESC",
       null,
     ).use { c ->
       buildList {
@@ -193,6 +204,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
             watchedAt = c.getLong(2),
             base = WatchFacts.fromJson(if (c.isNull(3)) null else c.getString(3)),
             last = WatchFacts.fromJson(if (c.isNull(4)) null else c.getString(4)),
+            attemptedAt = if (c.isNull(8)) null else c.getLong(8),
             checkedAt = if (c.isNull(5)) null else c.getLong(5),
             dataAt = if (c.isNull(6)) null else c.getLong(6),
             alerted = WatchRules.decodeKeys(c.getString(7)),
@@ -201,6 +213,21 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
       }
     }
 
+  fun beginAttempt(watch: Watch, now: Long): Boolean =
+    writableDatabase.update("watches", ContentValues().apply { put("attempted_at", now) },
+      "mint = ? AND watched_at = ?", arrayOf(watch.mint, watch.watchedAt.toString())) == 1
+
+  /** A token can be removed or watched again while the network request is in flight. */
+  @Synchronized
+  fun finishIfCurrent(watch: Watch, save: () -> Unit) {
+    val current = readableDatabase.rawQuery(
+      "SELECT 1 FROM watches WHERE mint = ? AND watched_at = ?",
+      arrayOf(watch.mint, watch.watchedAt.toString())
+    ).use { it.moveToFirst() }
+    if (current) save()
+  }
+
+  @Synchronized
   fun clear() {
     writableDatabase.execSQL("DELETE FROM mentions")
     writableDatabase.execSQL("DELETE FROM network_log")
@@ -209,7 +236,7 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
 
   companion object {
     const val DB_NAME = "headsup.db"
-    const val DB_VERSION = 2
+    const val DB_VERSION = 3
     const val MAX_ROWS = 1_000L
     @Volatile private var instance: MentionStore? = null
     fun get(ctx: Context): MentionStore =
