@@ -40,5 +40,6 @@ export function checkSummary(busy: boolean, checked: number, total: number, aler
   if (busy) return 'A check is already running. Try again in a moment.'
   if (checked === 0) return "Couldn't load facts. Check your connection and try again."
   const what = checked < total ? `Checked ${checked} of ${total} just now.` : 'Checked just now.'
+  if (checked < total && alerts === 0) return `${what} No new alerts for those tokens.`
   return alerts > 0 ? `${what} ${alerts} new alert${alerts === 1 ? '' : 's'} sent.` : `${what} No new changes.`
 }

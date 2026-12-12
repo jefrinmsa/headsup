@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   checkSeeker,
   currentStatus,
+  seekerSummary,
   isOurPayload,
   SEEKER_MESSAGES,
   SeekerError,
@@ -176,5 +177,27 @@ describe('currentStatus', () => {
   it('validates the payload shape', () => {
     expect(isOurPayload(PAYLOAD)).toBe(true)
     expect(isOurPayload({ ...PAYLOAD, uri: 'https://x' })).toBe(false)
+  })
+})
+
+describe('seekerSummary', () => {
+  const status = {
+    address: WALLET,
+    checkedAt: 0,
+    devices: 1,
+    seeker: true,
+    watchLimitPerHour: 30,
+    expiresAt: 1800000000000,
+  }
+  it.each([1, 2])('describes %i devices and the local expiry date', (devices) => {
+    const { title, body } = seekerSummary({ ...status, devices })
+    expect(body).toContain(devices === 1 ? '1 Seeker.' : '2 Seekers.')
+    expect(body).toContain(new Date(status.expiresAt).toLocaleDateString())
+    expect(title + body).not.toMatch(/\b(safe|legit|scam|buy|sell)\b/i)
+  })
+  it('keeps the standard allowance visible without verification', () => {
+    const result = seekerSummary({ ...status, devices: 0, seeker: false, expiresAt: null, watchLimitPerHour: 10 })
+    expect(result.body).toContain('10 tokens an hour')
+    expect(result.body).not.toContain('Verified until')
   })
 })

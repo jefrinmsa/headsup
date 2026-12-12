@@ -45,15 +45,22 @@ internal object WatchChecker {
     try {
       val store = MentionStore.get(ctx)
       val now = System.currentTimeMillis()
-      val due = store.watches()
+      // Failed requests must also yield a turn, without changing the last successful check time.
+      val attempts = ctx.getSharedPreferences("watch_attempts", Context.MODE_PRIVATE)
+      val watches = store.watches()
+      val active = watches.map { it.mint }.toSet()
+      val prune = attempts.edit()
+      for (mint in attempts.all.keys - active) prune.remove(mint)
+      prune.apply()
+      val eligible = watches
         .filter { force || it.checkedAt == null || now - it.checkedAt >= PERIOD_MS - FLEX_MS }
-        .sortedBy { it.checkedAt ?: 0L }
-        .take(MAX_PER_RUN)
+      val due = watchBatch(eligible, MAX_PER_RUN) { attempts.getLong(it.mint, it.checkedAt ?: 0L) }
       var checked = 0
       var alerts = 0
       for ((i, w) in due.withIndex()) {
         if (cancelled()) break
         if (i > 0) Thread.sleep(GAP_MS)
+        attempts.edit().putLong(w.mint, System.currentTimeMillis()).apply()
         val snap = try {
           val resp = CardPipeline.fetch(ctx, w.mint)
           WatchCard.parse(resp.status, resp.body)
@@ -70,10 +77,12 @@ internal object WatchChecker {
         val remembered = if (fresh.isEmpty() || posted) WatchRules.keys(current) else WatchRules.keys(current) intersect w.alerted
         store.recordCheck(w.mint, snap.facts, System.currentTimeMillis(), snap.fetchedAt, remembered, setBase = w.base == null)
         checked++
+        if (posted) MentionBus.emit("onWatchUpdate", android.os.Bundle())
         if (Prefs.isDebuggable(ctx)) {
           Log.d(HeadsUpListenerService.TAG, "watch token=${w.mint} changes=${WatchRules.encodeKeys(WatchRules.keys(current))} new=${fresh.size}")
         }
       }
+      if (checked > alerts) MentionBus.emit("onWatchUpdate", android.os.Bundle())
       return Outcome(checked, alerts)
     } finally {
       running.set(false)

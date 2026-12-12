@@ -43,6 +43,7 @@ describe('watch alerts (FR-A13)', () => {
 
 describe('check now summary', () => {
   it('says only what happened', () => {
+    expect(checkSummary(false, 25, 100, 0)).toBe('Checked 25 of 100 just now. No new alerts for those tokens.')
     expect(checkSummary(false, 2, 2, 0)).toBe('Checked just now. No new changes.')
     expect(checkSummary(false, 2, 3, 1)).toBe('Checked 2 of 3 just now. 1 new alert sent.')
     expect(checkSummary(false, 3, 3, 2)).toBe('Checked just now. 2 new alerts sent.')

@@ -58,8 +58,8 @@ export default function PrivacyScreen() {
           note to Solana devnet. Notes on devnet are public, like everything on a blockchain.
         </P>
         <P>
-          For each token you watch, Heads Up looks up its address about once an hour, the same way as a card, so it can
-          tell you when liquidity, issuer powers, top holders or price change a lot.
+          About once an hour, Android can run a check of up to 25 watched addresses. Larger lists rotate. Heads Up uses
+          the same lookup as a card to tell you when liquidity, issuer powers, top holders or price change a lot.
         </P>
         <P>
           Only if you tap Verify my Seeker in Settings, your wallet signs a sign-in message (no transaction, no funds)
