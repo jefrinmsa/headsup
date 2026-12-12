@@ -1,7 +1,16 @@
 // Shared building blocks for the "Calm Instrument" design system (docs/DESIGN.md §4).
 // 48 dp+ targets, ripple feedback, icon + words for every state, one sentence per row for TalkBack.
 import * as Haptics from 'expo-haptics'
-import { Children, Fragment, isValidElement, type PropsWithChildren, type ReactNode, useEffect, useState } from 'react'
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  type PropsWithChildren,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useState,
+} from 'react'
 import {
   ActivityIndicator,
   Animated,
@@ -12,6 +21,8 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
   type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
@@ -38,6 +49,7 @@ export function Screen({
   footer,
   scroll = true,
   contentStyle,
+  scrollRef,
   ...rest
 }: PropsWithChildren<{
   testID?: string
@@ -45,6 +57,8 @@ export function Screen({
   footer?: ReactNode
   scroll?: boolean
   contentStyle?: StyleProp<ViewStyle>
+  /** Lets a screen scroll itself, for example to the next onboarding step. */
+  scrollRef?: Ref<ScrollViewInstance>
 }> &
   Pick<ScrollViewProps, 'refreshControl'>) {
   const insets = useSafeAreaInsets()
@@ -54,6 +68,7 @@ export function Screen({
     <SafeAreaView style={s.screen} edges={edges}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[s.scroll, tail, contentStyle]}
           testID={testID}
           keyboardShouldPersistTaps="handled"
@@ -255,9 +270,14 @@ export function Card({
   children,
   style,
   testID,
-}: PropsWithChildren<{ style?: StyleProp<ViewStyle>; testID?: string }>) {
+  onLayout,
+}: PropsWithChildren<{
+  style?: StyleProp<ViewStyle>
+  testID?: string
+  onLayout?: (e: LayoutChangeEvent) => void
+}>) {
   return (
-    <View style={[s.card, style]} testID={testID}>
+    <View style={[s.card, style]} testID={testID} onLayout={onLayout}>
       {children}
     </View>
   )

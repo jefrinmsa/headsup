@@ -1,8 +1,8 @@
 // Onboarding (FR-A1): what Heads Up does, the privacy promise, then each setup step with live status.
 // Every step can be skipped; Home keeps showing what is still missing.
 import { router } from 'expo-router'
-import React, { type PropsWithChildren } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import React, { type PropsWithChildren, useEffect, useRef } from 'react'
+import { AccessibilityInfo, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native'
 import { Icon } from '@/components/icon'
 import { AccessStep, AppsPicker, NotificationsStep, TestNotificationButton, WalletStep } from '@/components/setup-steps'
 import { Button, Card, IconTile, Screen } from '@/components/ui'
@@ -17,6 +17,34 @@ export default function OnboardingScreen() {
   const done = [!!s?.notificationsAllowed, !!s?.listenerEnabled, sources.length > 0]
   const doneCount = done.filter(Boolean).length
   const ready = !!s && s.notificationsAllowed && s.listenerEnabled
+  const [notificationsDone, accessDone, appsDone] = done
+  const known = !!s
+
+  // When a required step turns done, bring the next one into view. Otherwise its button sits below the fold,
+  // behind the sticky footer, and the screen looks finished. The first status only sets the baseline, so the
+  // intro stays in view on open. Chat apps are left out on purpose: the screen should not move while apps are ticked.
+  const scrollRef = useRef<ScrollViewInstance>(null)
+  const stepY = useRef<Record<number, number>>({})
+  const before = useRef<[boolean, boolean] | null>(null)
+  useEffect(() => {
+    if (!known) return
+    const prev = before.current
+    before.current = [notificationsDone, accessDone]
+    if (!prev || !((notificationsDone && !prev[0]) || (accessDone && !prev[1]))) return
+    const next = !notificationsDone ? 1 : !accessDone ? 2 : !appsDone ? 3 : 5
+    // Wait for the finished step to collapse so the measured positions are current.
+    const id = setTimeout(() => {
+      const y = stepY.current[next]
+      if (y === undefined) return
+      AccessibilityInfo.isReduceMotionEnabled()
+        .then((reduce) => scrollRef.current?.scrollTo({ y: Math.max(0, y - space.l), animated: !reduce }))
+        .catch(() => undefined)
+    }, 350)
+    return () => clearTimeout(id)
+  }, [known, notificationsDone, accessDone, appsDone])
+  function recordStep(n: number, y: number) {
+    stepY.current[n] = y
+  }
 
   async function finish() {
     await setOnboarded(true)
@@ -26,6 +54,7 @@ export default function OnboardingScreen() {
   return (
     <Screen
       testID="onboarding"
+      scrollRef={scrollRef}
       edges={['top', 'bottom', 'left', 'right']}
       footer={
         <View style={{ flex: 1, gap: space.s }}>
@@ -88,19 +117,19 @@ export default function OnboardingScreen() {
         </View>
       </View>
 
-      <StepCard n={1} title="Notifications" done={done[0]}>
+      <StepCard n={1} onY={recordStep} title="Notifications" done={done[0]}>
         <NotificationsStep state={state} />
       </StepCard>
-      <StepCard n={2} title="Notification access" done={done[1]}>
+      <StepCard n={2} onY={recordStep} title="Notification access" done={done[1]}>
         <AccessStep state={state} />
       </StepCard>
-      <StepCard n={3} title="Chat apps" done={done[2]}>
+      <StepCard n={3} onY={recordStep} title="Chat apps" done={done[2]}>
         <AppsPicker state={state} />
       </StepCard>
-      <StepCard n={4} title="Wallet" optional>
+      <StepCard n={4} onY={recordStep} title="Wallet" optional>
         <WalletStep optionalNote />
       </StepCard>
-      <StepCard n={5} title="Try it" accent>
+      <StepCard n={5} onY={recordStep} title="Try it" accent>
         <Text style={type.subhead}>
           Sends a sample message from “Alpha Calls (test)” that mentions a token. A card should follow in a few seconds.
         </Text>
@@ -116,10 +145,18 @@ function StepCard({
   done,
   optional,
   accent,
+  onY,
   children,
-}: PropsWithChildren<{ n: number; title: string; done?: boolean; optional?: boolean; accent?: boolean }>) {
+}: PropsWithChildren<{
+  n: number
+  title: string
+  done?: boolean
+  optional?: boolean
+  accent?: boolean
+  onY?: (n: number, y: number) => void
+}>) {
   return (
-    <Card style={{ gap: space.l }}>
+    <Card style={{ gap: space.l }} onLayout={(e) => onY?.(n, e.nativeEvent.layout.y)}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         <View
           style={[

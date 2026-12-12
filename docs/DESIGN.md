@@ -87,7 +87,7 @@ All text pairs meet WCAG AA (≥ 4.5:1); the lowest is `ink3` on `canvas` at 5.2
 ## 5. Screen patterns
 
 - **Home:** large title with Activity and Settings icon buttons; a status hero (listening / needs attention with fix-its); "Try it"; Recent tokens and Watching as grouped rows with avatars and chevrons.
-- **Onboarding:** brand mark, one-sentence promise, privacy card, numbered step cards that turn into ticks, progress count, the Done button at the end.
+- **Onboarding:** brand mark, one-sentence promise, privacy card, numbered step cards that turn into ticks, progress count, the Done button in a sticky footer. When step 1 or 2 turns done, the screen scrolls the next unfinished step (or "Try it") into view, because its button would otherwise sit below the fold behind the footer. It does not move while chat apps are being ticked, and it does not animate when the system asks for reduced motion.
 - **Card:** hero (avatar, `$SYMBOL`, name, address with copy), "Stands out" amber facts first, a 2×2 metric grid, the full facts group, attribution, then a bottom action bar with Watch (filled) and Details / Exit (tonal).
 - **Candidates:** a plain explanation, then equal rows (no row is highlighted); "On CoinGecko" is a neutral pill.
 - **Sheets (Watch, Exit):** what will happen → step tracker → result with the explorer link.
@@ -95,4 +95,4 @@ All text pairs meet WCAG AA (≥ 4.5:1); the lowest is `ink3` on `canvas` at 5.2
 
 ## 6. Labels the tests rely on
 
-`app/e2e/judge-path.sh` and the Fake Wallet suite find elements by text and test id. Keep these exact strings and ids when changing screens: "Allow notifications", "Turn on notification access", `open-access-after-guide`, "Send test notification", "Card ready …", the card button "Watch", "Connect wallet and sign", "Watching. Devnet confirmed the note.", `watch-close`, `nav-activity`, `onboarding`, `onboarding-done`, "Network requests (n)", and the request line "POST api.devnet.solana.com (sendTransaction)".
+`app/e2e/judge-path.sh` and the Fake Wallet suite find elements by text and test id. Keep these exact strings and ids when changing screens: "Allow notifications", "Turn on notification access", `open-access-after-guide`, "Send test notification", "Card ready …", the card button "Watch", "Connect wallet and sign", "Watching. Devnet confirmed the note.", `watch-close`, `nav-activity`, `onboarding`, `onboarding-done`, "Network requests (n)", and the request line "POST api.devnet.solana.com (sendTransaction)". The script skips any target behind the onboarding footer, since the UI dump still lists hidden views.
