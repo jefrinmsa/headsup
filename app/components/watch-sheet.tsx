@@ -148,7 +148,7 @@ export function WatchSheet({
           </View>
           <Group label="Receipt" testID="watch-receipt">
             <Row icon="schedule" title="Watched" value={dateTime(phase.at)} />
-            <Row icon="receipt_long" title="Devnet note" value={ellipsify(phase.result.signature, 6)} mono />
+            <Row icon="receipt_long" title="Devnet note" value={ellipsify(phase.result.signature, 6)} />
             <Row
               icon={phase.result.status === 'confirmed' ? 'check_circle' : 'pending'}
               iconTone={phase.result.status === 'confirmed' ? 'positive' : undefined}
