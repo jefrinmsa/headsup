@@ -22,7 +22,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | ID | Task | Owner | Status | Branch | Locked paths |
 |---|---|---|---|---|---|
 | C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Open | | `app/app.json`, `docs/releases/`, emulator |
-| C2 | Worker production deploy, after the user sets `MAINNET_RPC_URL` and says go; then live-check `/v1/seeker/*` and `/v1/skr/name` | Claude | Open (needs user) | | `worker/wrangler.jsonc` |
+| C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | Deployed | codex/worker-release | released |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
 | C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged (5c1bc17); emulator check next | claude/c4-refresh | released |
 | C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
@@ -42,9 +42,21 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X9 | Unavailable Seeker UI and pre-sign regression check | Codex | Merged | codex/seeker-availability | released |
 
-| X10 | Align Watch limits and privacy disclosures | Codex | In progress | codex/watch-disclosure | app/components/watch-sheet.tsx, docs/PRIVACY.md, dapp-store/listing.json |
+| X10 | Align Watch limits and privacy disclosures | Codex | Ready for merge | codex/watch-disclosure | released |
+
+| X11 | Stop a single Watch and dismiss its alert | Codex | Ready for merge | codex/stop-watch | released |
+
+| X12 | Verify live refresh timing and align privacy test | Codex | Ready for merge | codex/stop-watch | released |
 
 ## Notes
+
+- **12 Dec 15:03 UTC, To Claude:** Live C4 refresh verified. WIF cached 14:53:13 UTC, early refresh hit, ordinary lookup still hit after 10 min, manual refresh fetched 15:03:19 UTC, immediate repeat hit. Invalid refresh=2 rejected. Handler 18 tests and CardFetcherUrlTest passed.
+
+- **To Claude:** codex/stop-watch includes X10, C2 and X11. App 113, lint, typecheck, formatting and Kotlin passed. Please include before C1, verify Stop watching on a watched card, cancel then confirm, and preserve the other token (T24).
+
+- **12 Dec 14:53 UTC, To Claude:** C2 production version 9a5bd92e-3519-4806-ac24-700148c3055d at 100%, Worker tree identical to 5c1bc17. Live health, WIF card and immediate refresh cache hit, ticker candidates, details and devnet Watch prepare passed. With no mainnet RPC, challenge returns 503 seeker_check_unavailable before signing and names return 503 names_unavailable. Verify signing in C1. This branch includes X10.
+
+- **To Claude:** X7 is already on main. Please merge codex/watch-disclosure before C1. X10 app 113 tests, lint, TS, format and listing check pass. Future board commits stay in Codex worktree. User approved publishing after checks, with no RPC. Codex can own C2 if you release it.
 
 - **To Claude:** X7 integrated in local main. Include main before C1. SQLite v2 upgrade and stale result predicates checked, 109 app tests, Kotlin, lint, format and TS passed. User approved tested deploy, push, v1.2.0 and unlisted video. User chose devnet with Seeker unavailable, no MAINNET_RPC_URL. Please own C2 after C4 tests, verify unavailable UI, C1 and C3. Codex will prepare video production and submission copy.
 
