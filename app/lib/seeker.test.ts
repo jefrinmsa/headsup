@@ -140,9 +140,10 @@ describe('checkSeeker (ADR-011)', () => {
     expect(await code(checkSeeker(WALLET, fake({ signError: { code: 'no-wallet-found' } }).deps))).toBe('no_wallet')
     expect(await code(checkSeeker(WALLET, fake({ signError: new Error('boom') }).deps))).toBe('wallet_error')
     expect(await code(checkSeeker(WALLET, fake({ offline: true }).deps))).toBe('network')
-    expect(await code(checkSeeker(WALLET, fake({ challengeStatus: 503, challenge: { error: 'x' } }).deps))).toBe(
-      'unavailable',
-    )
+    const unavailable = fake({ challengeStatus: 503, challenge: { error: 'seeker_check_unavailable' } })
+    expect(await code(checkSeeker(WALLET, unavailable.deps))).toBe('unavailable')
+    expect(unavailable.signed).toHaveLength(0)
+    expect(Object.keys(unavailable.bodies)).toEqual(['/v1/seeker/challenge'])
     expect(
       await code(checkSeeker(WALLET, fake({ verifyStatus: 503, verify: { error: 'seeker_check_unavailable' } }).deps)),
     ).toBe('unavailable')

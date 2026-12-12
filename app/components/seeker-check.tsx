@@ -13,6 +13,7 @@ import {
   seekerSummary,
   SEEKER_MESSAGES,
   SeekerError,
+  type SeekerErrorCode,
   type SeekerStatus,
 } from '@/lib/seeker'
 import { getSeekerStatus, setSeekerStatus } from '@/lib/storage'
@@ -22,7 +23,7 @@ export function SeekerCheck() {
   const wallet = account?.address?.toString()
   const [stored, setStored] = useState<SeekerStatus | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<SeekerErrorCode | null>(null)
 
   useEffect(() => {
     void getSeekerStatus()
@@ -50,7 +51,7 @@ export function SeekerCheck() {
       await setSeekerStatus(s).catch(() => undefined)
       haptic(s.seeker ? 'success' : 'warning')
     } catch (e) {
-      setError(e instanceof SeekerError ? e.message : SEEKER_MESSAGES.unexpected)
+      setError(e instanceof SeekerError ? e.code : 'unexpected')
       haptic('warning')
     } finally {
       setBusy(false)
@@ -58,21 +59,25 @@ export function SeekerCheck() {
   }, [signIn, wallet])
 
   // A connected wallet shows only its own answer; with none connected, the last answer is shown.
-  const shown = wallet ? currentStatus(stored, wallet) : stored && currentStatus(stored, stored.address)
+  const unavailable = error === 'unavailable'
+  const shown = unavailable
+    ? null
+    : wallet
+      ? currentStatus(stored, wallet)
+      : stored && currentStatus(stored, stored.address)
   const summary = shown ? seekerSummary(shown) : null
+  const subtitle = unavailable
+    ? 'Standard Watch allowance applies on devnet.'
+    : (summary?.title ?? 'Verified Seeker owners can get up to 30 sponsored Watches an hour per phone instead of 10.')
 
   return (
     <Group
       label="Seeker"
-      footer="Your wallet signs a sign-in message: no transaction, no funds. The Heads Up server checks the token on Solana Mainnet and keeps your public wallet address and token for 7 days. The emulator has no Seeker Genesis Token; Watch works without one."
+      footer="When available, verification asks you to sign a message without moving funds. Heads Up checks the Genesis Token on Solana mainnet and stores the verified wallet address and token for 7 days."
     >
       <Row
         title="Seeker Genesis Token"
-        subtitle={
-          summary
-            ? summary.title
-            : `Seeker owners get a higher Watch allowance: up to 30 tokens an hour per phone instead of 10.`
-        }
+        subtitle={subtitle}
         icon="smartphone"
         iconTone={shown?.seeker ? 'positive' : 'neutral'}
       />
@@ -91,19 +96,19 @@ export function SeekerCheck() {
       {error ? (
         <Pad>
           <Callout tone="attention" testID="seeker-error" live="polite">
-            {error}
+            {SEEKER_MESSAGES[error]}
           </Callout>
         </Pad>
       ) : null}
       <Pad>
         <Button
-          title={shown ? 'Check again' : 'Verify my Seeker'}
+          title={shown || unavailable ? 'Check again' : 'Verify my Seeker'}
           kind={shown ? 'tonal' : 'filled'}
           icon="smartphone"
           busy={busy}
           onPress={() => void verify()}
           testID="seeker-verify"
-          hint="Opens your wallet to sign a sign-in message"
+          hint="Checks availability before asking your wallet to sign a message"
         />
       </Pad>
     </Group>
