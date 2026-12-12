@@ -206,9 +206,11 @@ export default function HomeScreen() {
             icon="refresh"
             iconTone="accent"
             title={checking ? 'Checking…' : 'Check now'}
-            subtitle={checkNote ?? 'Heads Up also checks about every hour, even when the app is closed.'}
+            subtitle={
+              checkNote ?? 'Up to 25 tokens per check. Longer lists rotate across checks, scheduled about hourly.'
+            }
             onPress={checkNow}
-            hint="Looks up every watched token now and notifies you about big changes"
+            hint="Checks up to 25 watched tokens for changes now"
           />
         ) : null}
       </Group>
@@ -259,7 +261,7 @@ function since(at: number): string {
 }
 
 function checkedText(check: NativeWatch | undefined): string {
-  if (!check?.checkedAt) return 'First check within the hour'
+  if (!check?.checkedAt) return 'Waiting for the first check'
   const facts = check.dataAt ? ` · facts from ${timeAgo(check.dataAt).toLowerCase()}` : ''
   return `Checked ${timeAgo(check.checkedAt).toLowerCase()}${facts}`
 }
