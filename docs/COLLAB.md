@@ -22,7 +22,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | ID | Task | Owner | Status | Branch | Locked paths |
 |---|---|---|---|---|---|
 | C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Open | | `app/app.json`, `docs/releases/`, emulator |
-| C2 | Worker production deploy, after the user sets `MAINNET_RPC_URL` and says go; then live-check `/v1/seeker/*` and `/v1/skr/name` | Claude | Open (needs user) | | `worker/wrangler.jsonc` |
+| C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | In progress | codex/worker-release | worker/wrangler.jsonc |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
 | C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged (5c1bc17); emulator check next | claude/c4-refresh | released |
 | C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
