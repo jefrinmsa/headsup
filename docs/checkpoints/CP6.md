@@ -2,6 +2,8 @@
 
 Worker deployed on 11 Dec 2026. Version `9e24459e-a398-4ba6-95c6-93306561f56c`.
 
+[RC2](https://github.com/jefrinmsa/headsup/releases/tag/v1.0.0-rc2) was published on 12 Dec. An unauthenticated download of the APK matched its published SHA-256 checksum.
+
 | Gate | Evidence |
 |---|---|
 | 6.1 Holdings | The deployed card endpoint returned WIF holdings for a public WIF holder, including the exact raw amount and decimals. Worker tests cover separate wallet and public card cache entries. |

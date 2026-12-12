@@ -57,7 +57,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 To try a `$TICKER`, send a message such as `$BONK` from another app you switched on: you get "2 tokens called $BONK" and choose one yourself.
 
-The first signed-release run reached the first card in **2 min 41 s** and confirmed Watch in **3 min 33 s**, including Android's restricted-settings prompts. The timings include automated UI inspection between taps. See the [release verification](docs/checkpoints/CP5.md).
+The RC2 fresh-install run reached the first card in **2 min 34 s**, including Android's restricted-settings prompts. Watch confirmed on the same APK after the emulator restarted. See the [release verification](docs/checkpoints/CP6.md).
 
 ---
 
