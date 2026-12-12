@@ -11,6 +11,7 @@ import { type ListenerState } from '@/hooks/use-listener-state'
 import { walletErrorCode, WATCH_MESSAGES } from '@/lib/watch'
 import { type ChatApp, HeadsUpListener } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
+import { useSkrName, walletLabel } from '@/lib/skr-name'
 
 export const TEST_MINT = 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm'
 
@@ -338,6 +339,7 @@ export function WalletStep({ optionalNote }: { optionalNote?: boolean }) {
   const { account, connect, disconnect } = useSeekerWallet()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const { data: skr } = useSkrName(account?.address?.toString())
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true)
@@ -356,7 +358,7 @@ export function WalletStep({ optionalNote }: { optionalNote?: boolean }) {
       testID="wallet-status"
       state={account ? 'ok' : 'info'}
       icon={account ? undefined : 'account_balance_wallet'}
-      text={account ? `Wallet connected: ${ellipsify(account.address, 4)}` : 'Wallet not connected'}
+      text={account ? `Wallet connected: ${walletLabel(ellipsify(account.address, 4), skr)}` : 'Wallet not connected'}
       detail={
         account
           ? 'Used only to sign Watch notes on Solana devnet. Heads Up never moves your funds.'

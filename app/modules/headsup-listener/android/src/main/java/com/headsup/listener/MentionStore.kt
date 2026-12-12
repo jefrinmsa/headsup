@@ -6,10 +6,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /**
- * Local history (FR-L8, FR-C2). By design there is no column that could hold message text,
- * a title or a conversation name: only the token, the source app and timings.
+ * Local history (FR-L8, FR-C2) and watched tokens (FR-A13). By design there is no column that could hold
+ * message text, a title or a conversation name: only tokens, the source app, timings and public token facts.
  */
-internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper(ctx, DB_NAME, null, 1) {
+internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper(ctx, DB_NAME, null, DB_VERSION) {
   override fun onCreate(db: SQLiteDatabase) {
     db.execSQL(
       """CREATE TABLE mentions (
@@ -30,9 +30,30 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
            status INTEGER NOT NULL)"""
     )
     db.execSQL("CREATE INDEX mentions_detected ON mentions(detected_at DESC)")
+    createWatches(db)
   }
 
-  override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+  override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    if (oldVersion < 2) createWatches(db)
+  }
+
+  /**
+   * One row per watched mint. `base` is the facts when the user watched (JSON of [WatchFacts]), `last` the
+   * latest check, `alerted` the change keys already notified. Public market data only.
+   */
+  private fun createWatches(db: SQLiteDatabase) {
+    db.execSQL(
+      """CREATE TABLE IF NOT EXISTS watches (
+           mint TEXT PRIMARY KEY,
+           symbol TEXT,
+           watched_at INTEGER NOT NULL,
+           base TEXT,
+           last TEXT,
+           checked_at INTEGER,
+           data_at INTEGER,
+           alerted TEXT NOT NULL DEFAULT '')"""
+    )
+  }
 
   fun insertMention(token: String, sourcePackage: String, detectedAt: Long, status: String): Long {
     val id = writableDatabase.insert("mentions", null, ContentValues().apply {
@@ -97,13 +118,98 @@ internal class MentionStore private constructor(ctx: Context) : SQLiteOpenHelper
       }
     }
 
+  data class Watch(
+    val mint: String,
+    val symbol: String?,
+    val watchedAt: Long,
+    val base: WatchFacts?,
+    val last: WatchFacts?,
+    val checkedAt: Long?,
+    val dataAt: Long?,
+    val alerted: Set<String>,
+  )
+
+  /**
+   * Adds a watch, or refreshes it when the user watches again. With [base] the comparison restarts from
+   * those facts; without it (a watch synced from the app's list) an existing row keeps its own baseline,
+   * and a new row takes the first check's facts as its baseline.
+   */
+  @Synchronized
+  fun upsertWatch(mint: String, symbol: String?, watchedAt: Long, base: WatchFacts?) {
+    val db = writableDatabase
+    val exists = db.rawQuery("SELECT 1 FROM watches WHERE mint = ?", arrayOf(mint)).use { it.moveToFirst() }
+    val values = ContentValues().apply {
+      put("symbol", symbol)
+      put("watched_at", watchedAt)
+      if (base != null) {
+        put("base", base.toJson())
+        put("last", base.toJson())
+        put("alerted", "")
+      }
+    }
+    if (exists) {
+      db.update("watches", values, "mint = ?", arrayOf(mint))
+    } else {
+      values.put("mint", mint)
+      if (!values.containsKey("alerted")) values.put("alerted", "")
+      db.insert("watches", null, values)
+    }
+  }
+
+  @Synchronized
+  fun removeWatch(mint: String) {
+    writableDatabase.delete("watches", "mint = ?", arrayOf(mint))
+  }
+
+  /** Keeps exactly [mints] (the app's watch list): removes the others. */
+  @Synchronized
+  fun retainWatches(mints: Set<String>) {
+    watches().filter { it.mint !in mints }.forEach { removeWatch(it.mint) }
+  }
+
+  /** After a successful check. A row without a baseline takes [now] as its baseline. */
+  @Synchronized
+  fun recordCheck(mint: String, now: WatchFacts, checkedAt: Long, dataAt: Long?, alerted: Set<String>, setBase: Boolean) {
+    writableDatabase.update("watches", ContentValues().apply {
+      put("last", now.toJson())
+      put("checked_at", checkedAt)
+      if (dataAt != null) put("data_at", dataAt) else putNull("data_at")
+      put("alerted", WatchRules.encodeKeys(alerted))
+      if (setBase) put("base", now.toJson())
+    }, "mint = ?", arrayOf(mint))
+  }
+
+  /** Newest watch first. */
+  fun watches(): List<Watch> =
+    readableDatabase.rawQuery(
+      "SELECT mint, symbol, watched_at, base, last, checked_at, data_at, alerted FROM watches ORDER BY watched_at DESC",
+      null,
+    ).use { c ->
+      buildList {
+        while (c.moveToNext()) add(
+          Watch(
+            mint = c.getString(0),
+            symbol = if (c.isNull(1)) null else c.getString(1),
+            watchedAt = c.getLong(2),
+            base = WatchFacts.fromJson(if (c.isNull(3)) null else c.getString(3)),
+            last = WatchFacts.fromJson(if (c.isNull(4)) null else c.getString(4)),
+            checkedAt = if (c.isNull(5)) null else c.getLong(5),
+            dataAt = if (c.isNull(6)) null else c.getLong(6),
+            alerted = WatchRules.decodeKeys(c.getString(7)),
+          )
+        )
+      }
+    }
+
   fun clear() {
     writableDatabase.execSQL("DELETE FROM mentions")
     writableDatabase.execSQL("DELETE FROM network_log")
+    writableDatabase.execSQL("DELETE FROM watches")
   }
 
   companion object {
     const val DB_NAME = "headsup.db"
+    const val DB_VERSION = 2
     const val MAX_ROWS = 1_000L
     @Volatile private var instance: MentionStore? = null
     fun get(ctx: Context): MentionStore =

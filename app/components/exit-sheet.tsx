@@ -1,12 +1,23 @@
-// FR-A10 Exit: quote → review → wallet signs → Jupiter executes → explorer link. Mainnet only.
-// The swap logic is unchanged from P6; this file only presents it.
+// FR-A10 Exit: choose USDC or SKR → quote → review → wallet signs → Jupiter executes → explorer link. Mainnet only.
+// The Worker pins the output mint (worker/src/jupiter.ts); this file only presents the flow.
 import { useRef, useState } from 'react'
 import { Linking, Text, TextInput, View } from 'react-native'
+import { Icon } from '@/components/icon'
 import { Button, Callout, Group, haptic, Row, Sheet } from '@/components/ui'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { color, radius, space, type } from '@/constants/theme'
 import { useNetwork } from '@/features/network/use-network'
-import { decimalAmount, ExitError, type ExitQuote, quoteExit, rawAmount, submitExit } from '@/lib/exit'
+import {
+  decimalAmount,
+  EXIT_OUTPUTS,
+  ExitError,
+  exitOutputs,
+  type ExitOutput,
+  type ExitQuote,
+  quoteExit,
+  rawAmount,
+  submitExit,
+} from '@/lib/exit'
 import { requestWorker } from '@/lib/prototype-six-api'
 import type { Card } from '@/lib/worker'
 
@@ -35,6 +46,9 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
   const amount = held ? rawAmount(input, held.decimals, held.amount_raw) : null
   const mainnet = chain === 'solana:mainnet'
   const symbol = card.symbol ?? 'tokens'
+  const outputs = exitOutputs(card.token)
+  const [output, setOutput] = useState<ExitOutput>(outputs[0])
+  const out = EXIT_OUTPUTS[quote?.output ?? output]
 
   async function getQuote() {
     if (!mainnet || !amount || running.current) return
@@ -43,7 +57,7 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
     setMessage('')
     try {
       const wallet = account?.address ?? (await connect()).address
-      setQuote(await quoteExit(requestWorker, card.token, wallet, amount))
+      setQuote(await quoteExit(requestWorker, card.token, wallet, amount, output))
     } catch (error) {
       setMessage(
         error instanceof ExitError
@@ -72,7 +86,9 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
       setSucceeded(true)
       haptic('success')
       setMessage(
-        result.received ? `Received ${decimalAmount(result.received, 6)} USDC.` : 'Jupiter confirmed the swap.',
+        result.received
+          ? `Received ${decimalAmount(result.received, out.decimals)} ${out.symbol}.`
+          : 'Jupiter confirmed the swap.',
       )
       onSwapped()
     } catch (error) {
@@ -94,7 +110,7 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
         if (!running.current) close()
       }}
       dismissable={!busy}
-      title="Exit to USDC"
+      title={`Exit to ${out.symbol}`}
       icon="swap_horiz"
       testID="exit-sheet"
     >
@@ -135,6 +151,33 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
             />
             <Text style={[type.callout, { color: color.ink2 }]}>{symbol}</Text>
           </View>
+          {outputs.length > 1 ? (
+            <Group label="Receive" footer="SKR is Solana Mobile's token. Jupiter finds the route; you review it first.">
+              {outputs.map((o) => {
+                const selected = o === output
+                const label = o === 'skr' ? 'SKR (Seeker)' : 'USDC'
+                return (
+                  <Row
+                    key={o}
+                    title={label}
+                    icon="toll"
+                    iconTone={selected ? 'accent' : 'neutral'}
+                    label={`Receive ${label}${selected ? ', selected' : ''}`}
+                    trailing={selected ? <Icon name="check" size={22} color={color.accent} /> : null}
+                    onPress={
+                      selected || busy
+                        ? undefined
+                        : () => {
+                            haptic('tap')
+                            setOutput(o)
+                          }
+                    }
+                    testID={`exit-output-${o}`}
+                  />
+                )
+              })}
+            </Group>
+          ) : null}
           <Button
             kind="tonal"
             compact
@@ -149,8 +192,11 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
         <View style={{ gap: space.l }}>
           <Group label="Review">
             <Row title="You sell" value={`${decimalAmount(quote.inAmount, held?.decimals ?? 0)} ${symbol}`} />
-            <Row title="Estimated output" value={`${decimalAmount(quote.outAmount, 6)} USDC`} />
-            <Row title="Minimum output" value={`${decimalAmount(quote.minimumOutAmount, 6)} USDC`} />
+            <Row title="Estimated output" value={`${decimalAmount(quote.outAmount, out.decimals)} ${out.symbol}`} />
+            <Row
+              title="Minimum output"
+              value={`${decimalAmount(quote.minimumOutAmount, out.decimals)} ${out.symbol}`}
+            />
             <Row
               title="Price impact"
               value={quote.priceImpact === null ? 'Unavailable' : `${quote.priceImpact.toFixed(2)}%`}

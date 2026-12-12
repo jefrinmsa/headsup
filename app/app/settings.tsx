@@ -1,4 +1,4 @@
-// Settings: chat apps (mute), permissions, wallet and network, holdings opt-in, privacy, about.
+// Settings: chat apps (mute), permissions, wallet, Seeker check, network, holdings opt-in, privacy, about.
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import React from 'react'
@@ -6,6 +6,7 @@ import { Switch } from 'react-native'
 import { Attribution } from '@/components/attribution'
 import { useCardPreferences } from '@/components/card-preferences'
 import { Icon } from '@/components/icon'
+import { SeekerCheck } from '@/components/seeker-check'
 import { AccessStep, AppsPicker, NotificationsStep, WalletStep } from '@/components/setup-steps'
 import { Group, haptic, Pad, Row, Screen } from '@/components/ui'
 import { color } from '@/constants/theme'
@@ -39,6 +40,8 @@ export default function SettingsScreen() {
           <WalletStep />
         </Pad>
       </Group>
+
+      <SeekerCheck />
 
       <Group label="Network" footer="Watch notes use Solana devnet. Exit needs Solana Mainnet.">
         {choices.map((n) => {

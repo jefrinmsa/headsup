@@ -25,8 +25,11 @@ Contents:
 | GET | `/health` | none | `{ ok, cg_ok, cache_hits, cache_misses, version }` | P0 |
 | POST | `/v1/watch/prepare` | JSON `{ mint, wallet, blockhash }` (exactly these keys, ≤ 4 KB) | `{ transaction: base64 (unsigned v0 wire tx), fee_payer, memo }` | P0 (P4) |
 | POST | `/v1/watch/cosign` | JSON `{ transaction: base64 }` (wallet-signed tx from `prepare`) | `{ transaction: base64 (fully signed), mint }` | P0 (P4) |
+| POST | `/v1/seeker/challenge` | JSON `{}` | `SiwsPayload`: `{ domain: "headsup.app", statement, uri, version: "1", chainId: "solana:mainnet", nonce (32 hex), issuedAt, expirationTime (+5 min) }`, stored single-use under the nonce for 5 min | P1 (ADR-011) |
+| POST | `/v1/seeker/verify` | JSON `{ address, nonce, signature: base64 (64 bytes), signedMessage: base64 }` (exactly these keys) | `{ seeker: boolean, devices: number, expires_at: string \| null, watch_limit_per_hour: 10 \| 30 }` | P1 (ADR-011) |
 | GET | `/v1/token/:mint/details` | none | `Details` | P1 |
-| GET | `/v1/quote/exit` | `mint`, `amount` (raw integer, token base units), `taker` | `ExitQuote` | P1 |
+| GET | `/v1/quote/exit` | `mint`, `amount` (raw integer, token base units), `taker`, optional `output` = `usdc` (default) \| `skr` | `ExitQuote` (adds `outputMint`, `output`) | P1 |
+| GET | `/v1/skr/name` | `address` (mint rule) | `{ domain: "alice.skr" \| null, primary: boolean }`; 503 when mainnet can't be read or `MAINNET_RPC_URL` is unset | P1 (ADR-012) |
 | POST | `/v1/execute` | `{ signedTransaction: base64, requestId: string, lastValidBlockHeight: string }` | `{ signature, received } or { error, signature? }` | P1 |
 | POST | `/v1/devices` | `{ fcmToken, wallet? }` | `{ ok }` | P2 |
 | DELETE | `/v1/devices/:fcmToken` | none | `{ ok }` | P2 |
@@ -38,6 +41,7 @@ Contents:
 - `amount`: positive u64 in base units, encoded as a decimal string.
 - Query values are never logged in production. Logs hold the path, status and duration only. Cloudflare's automatic invocation logs are off (`observability.logs.invocation_logs: false` in `wrangler.jsonc`), because they store the full request URL and their redaction only hides parameters whose names look secret (`token`, `key`, …), not `wallet`, `mint`, `taker` or `amount`.
 - `/v1/watch/*`: POST only (others → 405), `content-type: application/json`, no query parameters. `blockhash`: base58 of 32 bytes. The shape checks for `cosign` are listed in ADR-008. The Worker never sends to Solana: the app submits the co-signed transaction to devnet itself.
+- `/v1/seeker/*` (ADR-011): POST only, JSON, no query parameters. `verify` consumes the nonce first, then checks the Sign-In With Solana message against the stored payload plus `address` with `verifySignIn` (`@solana/wallet-standard-util`), using the public key **derived from `address`**, never one from the request. Only then does it read that same address's Seeker Genesis Tokens on mainnet with `getSeekerGenesisTokens` (`@solana-mobile/skr-genesis-token`) through the `MAINNET_RPC_URL` secret. A verified wallet is stored as `seeker:<address>` → `{ mints, verified_at, expires_at }` for 7 days; a wallet without one has its record removed.
 
 ## 2. Response schemas
 
@@ -213,7 +217,7 @@ curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
 
 | Step | Request | Notes |
 |---|---|---|
-| Quote + transaction | `GET /order?inputMint={mint}&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount={raw}&taker={wallet}` | Without `taker` it returns a quote only (`transaction: null`). Slippage is set by Jupiter's estimator. The response includes `requestId`, `inAmount`, `outAmount`, `feeBps` and price impact. |
+| Quote + transaction | `GET /order?inputMint={mint}&outputMint={USDC EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v or SKR SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3}&amount={raw}&taker={wallet}` | The Worker maps `output` to the mint itself and rejects an order whose `outputMint` differs. USDC itself, and SKR into SKR, are refused. | Without `taker` it returns a quote only (`transaction: null`). Slippage is set by Jupiter's estimator. The response includes `requestId`, `inAmount`, `outAmount`, `feeBps` and price impact. |
 | Execute | `POST /execute` with body `{ "signedTransaction": "<base64>", "requestId": "<id>" }` | Jupiter lands it (priority fee and polling handled) and returns status and signature |
 
 **App side:**
@@ -227,8 +231,10 @@ curl -s "$CG/onchain/wallets/<WALLET>/balances?networks=solana" -H "$H"
 |---|---|---|
 | 200 | Success, including `unknown` and `error` card types (the app always gets a renderable card) | Card types above |
 | 400 | Validation failure | `{ "error": "invalid_token" \| "unknown_param" \| … }` |
-| 429 | Over 60 requests/min per IP; `/v1/watch/cosign`: over 10 per wallet per hour or 500 per day | `{ "error": "rate_limited", … }` |
+| 400 | `/v1/seeker/verify`: unknown, used or expired nonce; signature not by `address` or message not the issued one | `{ "error": "expired_nonce" \| "invalid_signature" \| …, "message" }` |
+| 429 | Over 60 requests/min per IP; `/v1/watch/cosign`: over 10 per wallet per hour or 500 per day; for a verified Seeker owner (ADR-011) over 30 per phone (SGT mint) per hour or 500 per day from a separate Seeker pool | `{ "error": "rate_limited", … }` |
 | 503 | `/v1/watch/*` without a usable `DEVNET_FEE_PAYER_KEY` | `{ "error": "sponsor_unavailable", "message" }` |
+| 503 | `/v1/seeker/verify` without `MAINNET_RPC_URL`, or when mainnet can't be read (never reported as "no Seeker") | `{ "error": "seeker_check_unavailable", "message" }` |
 | 502 | Upstream (Jupiter) failure on quote or execute | `{ "error": "upstream", "detail": "…" }` |
 
 - **CoinGecko failures** on `/v1/card` return 200 with `{ type: "error", message: "Couldn't load facts", retry_after_s }`, so a notification can still be shown.

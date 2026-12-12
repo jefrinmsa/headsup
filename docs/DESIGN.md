@@ -86,7 +86,7 @@ All text pairs meet WCAG AA (≥ 4.5:1); the lowest is `ink3` on `canvas` at 5.2
 
 ## 5. Screen patterns
 
-- **Home:** large title with Activity and Settings icon buttons; a status hero (listening / needs attention with fix-its); "Try it"; Recent tokens and Watching as grouped rows with avatars and chevrons.
+- **Home:** large title with Activity and Settings icon buttons; a status hero (listening / needs attention with fix-its); "Try it"; Recent tokens and Watching as grouped rows with avatars and chevrons. Each Watching row says what changed since you watched: the first change that holds in amber with a warning icon (as flagged facts on the card), otherwise the liquidity and price moves in neutral grey, then when it was last checked. A **Check now** row ends the list.
 - **Onboarding:** brand mark, one-sentence promise, privacy card, numbered step cards that turn into ticks, progress count, the Done button in a sticky footer. When step 1 or 2 turns done, the screen scrolls the next unfinished step (or "Try it") into view, because its button would otherwise sit below the fold behind the footer. It does not move while chat apps are being ticked, and it does not animate when the system asks for reduced motion.
 - **Card:** hero (avatar, `$SYMBOL`, name, address with copy), "Stands out" amber facts first, a 2×2 metric grid, the full facts group, attribution, then a bottom action bar with Watch (filled) and Details / Exit (tonal).
 - **Candidates:** a plain explanation, then equal rows (no row is highlighted); "On CoinGecko" is a neutral pill.

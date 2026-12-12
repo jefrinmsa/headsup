@@ -7,6 +7,7 @@ import { Button, Callout, Code, Group, haptic, IconTile, Row, Sheet, type Step, 
 import { color, space, type } from '@/constants/theme'
 import { AppConfig } from '@/constants/app-config'
 import { addToWatchlist } from '@/lib/storage'
+import { watchBaseline } from '@/lib/watch-alerts'
 import {
   explorerTxUrl,
   walletErrorCode,
@@ -17,6 +18,7 @@ import {
   type WatchResult,
   type WatchStep,
 } from '@/lib/watch'
+import type { CardFacts } from '@/lib/worker'
 import { HeadsUpListener } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
 
@@ -41,6 +43,7 @@ export function WatchSheet({
   mint,
   symbol,
   name,
+  facts,
   onWatched,
 }: {
   visible: boolean
@@ -48,6 +51,8 @@ export function WatchSheet({
   mint: string
   symbol: string | null
   name: string | null
+  /** The card's facts now: the baseline the background check compares with (FR-A13). */
+  facts: CardFacts | null
   onWatched?: () => void
 }) {
   const { account, connect, signTransaction } = useSeekerWallet()
@@ -81,7 +86,15 @@ export function WatchSheet({
         },
         (step) => setPhase({ kind: 'running', step, connected: needConnect }),
       )
-      await addToWatchlist({ mint, symbol, name, signature: result.signature, status: result.status, at: Date.now() })
+      const at = Date.now()
+      await addToWatchlist({ mint, symbol, name, signature: result.signature, status: result.status, at })
+      // FR-A13: alerts compare later checks with the facts the user saw when watching. Not fatal: the
+      // watch is recorded on devnet either way, and Home syncs the list into the background check.
+      if (Platform.OS === 'android') {
+        await HeadsUpListener.setWatch({ mint, symbol, at, base: facts ? watchBaseline(facts) : null }).catch(
+          () => undefined,
+        )
+      }
       haptic('success')
       setPhase({ kind: 'done', result })
       onWatched?.()
@@ -130,7 +143,10 @@ export function WatchSheet({
                 ? 'Watching. Devnet confirmed the note.'
                 : 'Watching. The note was sent; devnet has not confirmed it yet.'}
             </Text>
-            <Text style={[type.subhead, { textAlign: 'center' }]}>It is on your Home screen under “Watching”.</Text>
+            <Text style={[type.subhead, { textAlign: 'center' }]}>
+              It is on your Home screen under “Watching”. Heads Up checks it about every hour and tells you when
+              something changes a lot.
+            </Text>
           </View>
           <Code>{watchMemo(mint)}</Code>
           <Button
@@ -152,6 +168,12 @@ export function WatchSheet({
             <Row icon="account_balance_wallet" iconTone="accent" title="Your wallet signs the note" />
             <Row icon="payments" iconTone="accent" title="Heads Up pays the devnet fee, so you need no SOL" />
             <Row icon="lock" iconTone="accent" title="Nothing else is signed and no funds move" />
+            <Row
+              icon="notifications_active"
+              iconTone="accent"
+              title="Heads Up checks it hourly and alerts you to big changes"
+              subtitle="Liquidity, issuer powers, top holders or price"
+            />
           </Group>
           {phase.kind === 'running' ? (
             <View testID="watch-step" style={{ paddingVertical: space.xs }}>

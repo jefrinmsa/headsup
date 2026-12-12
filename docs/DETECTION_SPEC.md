@@ -73,7 +73,7 @@ The string is capped at 4,000 characters, passed to `Detector.detect(text)`, and
 | Google Messages | `com.google.android.apps.messaging` |
 | Slack | `com.Slack` |
 
-**Known limitation (Google Messages on Android 15).** On the API 35 emulator with Android System Intelligence, every incoming SMS notification is marked sensitive (`mSensitiveContent=true` in `dumpsys notification`), and Android delivers it to third-party listeners with the text removed. Heads Up then sees no text, counts it as a hidden preview, and Home shows "Message previews look hidden". Notifications from other apps that contain an address or `$TICKER` were not marked (checked 12 Dec 2026 with a debug build: address card in 1.1 s, `$BONK` candidates in 0.3 s). Heads Up does not and cannot work around this protection.
+**Known limitation (Google Messages on Android 15).** On the API 35 emulator with Android System Intelligence, every incoming SMS notification is marked sensitive (`mSensitiveContent=true` in `dumpsys notification`), and Android delivers it to third-party listeners with the text removed. Heads Up then sees no text and counts it as a hidden preview. On Android 15 and later Home says "Android hides SMS text from other apps" and that no setting changes it (`app/lib/preview-hint.ts`); for other chat apps it still says "Message previews look hidden" and asks to turn previews on. Notifications from other apps that contain an address or `$TICKER` were not marked (checked 12 Dec 2026 with a debug build: address card in 1.1 s, `$BONK` candidates in 0.3 s). Heads Up does not and cannot work around this protection.
 
 ```xml
 <!-- modules/headsup-listener/android/src/main/AndroidManifest.xml (excerpt) -->

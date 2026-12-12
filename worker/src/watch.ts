@@ -30,11 +30,16 @@ import {
 	type Transaction,
 } from '@solana/kit';
 import { getAddMemoInstruction, MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
+import { seekerDevice } from './seeker';
 import { base58Decode, isPublicKey } from './validate';
 
 export const MEMO_PREFIX = 'headsup:watch:';
 export const WALLET_LIMIT_PER_HOUR = 10;
 export const GLOBAL_LIMIT_PER_DAY = 500;
+/** ADR-011: a wallet verified to hold a Seeker Genesis Token, counted per device (SGT mint). */
+export const SEEKER_LIMIT_PER_HOUR = 30;
+/** ADR-011: Seeker owners draw from their own daily pool, so other traffic can't use it up. */
+export const SEEKER_GLOBAL_LIMIT_PER_DAY = 500;
 const MAX_TX_BYTES = 1232; // Solana packet limit
 
 export type WatchEnv = { DEVNET_FEE_PAYER_KEY?: string; CARDS: KVNamespace };
@@ -139,17 +144,24 @@ export async function verifyWatch(
 	return { ok: true, value: { wallet, mint } };
 }
 
-/** Counts a sponsored memo against the per-wallet hourly and global daily limits. KV is best-effort. */
+/**
+ * Counts a sponsored memo against the hourly and daily limits. KV is best-effort.
+ * A wallet verified to hold a Seeker Genesis Token (ADR-011) is counted per device, at the Seeker limit,
+ * from the Seeker pool; any other wallet per wallet address, from the shared pool.
+ */
 async function underLimits(env: WatchEnv, wallet: string, now: number): Promise<boolean> {
 	const hour = new Date(now).toISOString().slice(0, 13);
 	const day = hour.slice(0, 10);
-	const wk = `watch:w:${wallet}:${hour}`;
-	const gk = `watch:g:${day}`;
+	const device = await seekerDevice(env, wallet);
+	const wk = device ? `watch:d:${device}:${hour}` : `watch:w:${wallet}:${hour}`;
+	const gk = device ? `watch:gs:${day}` : `watch:g:${day}`;
+	const perHour = device ? SEEKER_LIMIT_PER_HOUR : WALLET_LIMIT_PER_HOUR;
+	const perDay = device ? SEEKER_GLOBAL_LIMIT_PER_DAY : GLOBAL_LIMIT_PER_DAY;
 	try {
 		const [w, g] = await Promise.all([env.CARDS.get(wk), env.CARDS.get(gk)]);
 		const wn = Number(w ?? 0);
 		const gn = Number(g ?? 0);
-		if (wn >= WALLET_LIMIT_PER_HOUR || gn >= GLOBAL_LIMIT_PER_DAY) return false;
+		if (wn >= perHour || gn >= perDay) return false;
 		await Promise.all([
 			env.CARDS.put(wk, String(wn + 1), { expirationTtl: 2 * 3600 }),
 			env.CARDS.put(gk, String(gn + 1), { expirationTtl: 2 * 86400 }),

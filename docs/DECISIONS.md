@@ -152,3 +152,62 @@ JS only configures the native side, reads history, and handles screens and walle
 **Consequences:**
 - One HTTP client, one log, one validation rule on both paths; the Activity screen (P4) shows every request the app made.
 - `lib/worker.ts` stays pure and unit-tested with an injected transport.
+
+## ADR-010: Watch alerts are checked natively by a JobScheduler job
+
+**Status:** accepted (12 Dec).
+
+**Context:**
+- Watch recorded a devnet note and then did nothing. "Would someone use it next week?" needs Watch to keep working for the user.
+- Alerts must arrive with the app closed (the same reason as ADR-001), and must not drain the battery or be killed by Doze.
+
+**Decision:**
+- Native `watches` table in the listener's SQLite. The app passes the card's facts as the baseline when a Watch confirms, and syncs its watch list on Home.
+- A platform `JobScheduler` periodic job (1 h, 15 min flex, any network, persisted across reboots) re-fetches each mint through `CardFetcher`. No new dependency: WorkManager would add a library for the same platform primitive on our minSdk 24.
+- The comparison rules are pure Kotlin (`WatchRules`), unit-tested: issuer gains mint or freeze authority, liquidity down ≥ 30 %, top-10 share up ≥ 10 points, price moves ≥ 50 % either way. Wording states the change and the numbers, never a verdict.
+- A change alerts once; it can alert again only after it stops holding. An alert that could not be posted (notifications off) is retried at the next check.
+
+**Consequences:**
+- Each check is one `GET /v1/card?token=<mint>` per watched token per hour, logged in Activity. Only the mint (and the opt-in wallet) leaves the phone.
+- The Worker caches cards for an hour, so checking more often than hourly would only re-read the cache. Home shows when the facts were fetched.
+- Android may run the job later than hourly under Doze or battery saver; **Check now** runs the same check on demand.
+
+## ADR-011: Seeker owners get a higher Watch allowance, verified with the Seeker Genesis Token
+
+**Status:** accepted (12 Dec).
+
+**Context:**
+- The track gives a bonus for Seeker-specific features. Watch is sponsored (ADR-008), so its allowance is a real perk that costs only devnet SOL.
+- A client-side "is Seeker" flag is worthless: a patched app could claim anything. Holding an SGT says nothing unless the caller also proves they control that wallet.
+- Public Solana RPCs answer 403 to requests from Cloudflare Workers, on mainnet as on devnet.
+
+**Decision:**
+- Server-side Sign-In With Solana: `POST /v1/seeker/challenge` issues the whole payload (domain `headsup.app`, matching the app's wallet identity; chain `solana:mainnet`; 5-minute single-use nonce). The app signs it with `useSeekerWallet().signIn` and posts only `{ address, nonce, signature, signedMessage }`.
+- `POST /v1/seeker/verify` consumes the nonce, verifies the message with the key derived from `address`, then reads that same address's SGTs with `@solana-mobile/skr-genesis-token` through a provider RPC URL kept as the `MAINNET_RPC_URL` secret. RPC failures answer 503, never "no Seeker".
+- Perk: a verified wallet's Watch memos are counted **per phone** (the first SGT mint) at 30 an hour instead of 10 per wallet, from a separate 500-a-day pool, so other traffic can't use up Seeker owners' allowance. Verification lasts 7 days.
+- Settings → Seeker shows the answer. Without an SGT (every emulator) it says "No Seeker Genesis Token found" and that Watch still works at the normal allowance.
+
+**Consequences:**
+- The judge path is unchanged: Watch never requires an SGT.
+- The server keeps the public wallet address and its SGT mints (public on-chain data) for 7 days. PRIVACY.md lists it.
+- Several wallets holding the same SGT share one phone's allowance; one wallet holding several SGTs is counted under its first.
+- KV has no atomic get-and-delete: two racing requests with one nonce could both pass, which only verifies the same wallet twice.
+- Without the `MAINNET_RPC_URL` secret the check answers 503 and the app says the check isn't available; nothing else changes. `worker/scripts/sgt-check.mjs` checks the lookup against a real SGT holder from a computer.
+
+## ADR-012: Exit into SKR as well as USDC; show .skr names
+
+**Status:** accepted (12 Dec).
+
+**Context:**
+- Seeker owners hold and stake SKR, Solana Mobile's token. Exit only offered USDC.
+- Seeker users get a `.skr` name; a truncated address is harder to recognise.
+
+**Decision:**
+- `/v1/quote/exit` takes `output=usdc|skr` (default `usdc`). The Worker maps it to a fixed mint (SKR `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`, from Solana Mobile's launch post; 6 decimals like USDC) and rejects a Jupiter order with any other output. The client never sends a mint.
+- `GET /v1/skr/name?address=` resolves with `@solana-mobile/skr-domain` on mainnet through `MAINNET_RPC_URL`: the primary name, else the first owned name (`primary: false`), cached for an hour including "no name". An RPC failure is 503, never "no name".
+- The app shows the name only beside the shortened address, in the wallet step. It never pays to, or decides anything from, a name.
+
+**Consequences:**
+- Exit stays mainnet-only and needs its own wallet approval; the judge path doesn't touch it.
+- With a wallet connected, the app sends its public address to the Heads Up server for the name (listed in PRIVACY.md and Activity).
+- Without `MAINNET_RPC_URL`, names don't show; nothing else changes.

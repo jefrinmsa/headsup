@@ -4,6 +4,8 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- FR-C1: CardFetcher calls the Worker. -->
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- FR-A13: the Watch check job is persisted, so it survives a reboot (JobInfo.setPersisted). -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <!-- DETECTION_SPEC §5.2: lets the source picker see which known chat apps are installed. -->
   <queries>
@@ -30,5 +32,10 @@
         <action android:name="android.service.notification.NotificationListenerService" />
       </intent-filter>
     </service>
+    <!-- FR-A13: re-checks watched tokens about once an hour (JobScheduler). Only the system may start it. -->
+    <service
+      android:name="com.headsup.listener.WatchJobService"
+      android:exported="false"
+      android:permission="android.permission.BIND_JOB_SERVICE" />
   </application>
 </manifest>

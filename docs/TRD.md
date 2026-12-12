@@ -61,9 +61,12 @@ Requirement IDs are referenced by tasks in [IMPLEMENTATION_PLAN.md](IMPLEMENTATI
 | FR-A7 | P0 | Wallet connect and disconnect through the template provider. On connect, if "Personalise cards" is on, call `setConfig({ wallet })` so native includes it in card requests. |
 | FR-A8 | P0 | Show "Data by CoinGecko API" on Home recent cards, the card/details screen and candidates. |
 | FR-A9 | P1 | Cluster switch (devnet or mainnet) in Settings, persisted. Exit requires mainnet. Add a mainnet cluster to `AppConfig.networks`; check the `@wallet-ui/react-native-kit` mainnet helper name. |
-| FR-A10 | P1 | Exit flow:<br>1. `GET /v1/quote/exit?mint&amount&taker`<br>2. Show output USDC and price impact<br>3. Decode the base64 transaction<br>4. Call `signTransactions([bytes])` (add it to the provider via `SeekerConnect.signTransactions`)<br>5. `POST /v1/execute`<br>6. Show the signature and explorer link |
+| FR-A10 | P1 | Exit flow:<br>1. `GET /v1/quote/exit?mint&amount&taker`<br>2. The user chooses USDC or SKR (Solana Mobile's token; not offered when selling SKR itself) and sees the output and price impact<br>3. Decode the base64 transaction<br>4. Call `signTransactions([bytes])` (add it to the provider via `SeekerConnect.signTransactions`)<br>5. `POST /v1/execute`<br>6. Show the signature and explorer link |
 | FR-A11 | P1 | Details: 24 h hourly chart (`/v1/token/<mint>/details`), pools, authorities, holders, liquidity removals where available (PumpSwap or Meteora DAMM v2 pools), and the fetched_at timestamp. |
 | FR-A12 | P1 | Settings: per-app mute (removes from the allowlist), personalise opt-in, clear data, privacy policy link. |
+| FR-A14 | P1 | Seeker Genesis Token check (ADR-011):<br>1. Settings → Seeker → **Verify my Seeker**: `POST /v1/seeker/challenge`, then `useSeekerWallet().signIn({ ...payload, address })` (no transaction), then `POST /v1/seeker/verify`.<br>2. The Worker verifies the signature for that address and reads its SGTs on mainnet; it alone decides the allowance.<br>3. Verified: Watch is counted per phone at 30 an hour from a Seeker pool. Not verified or no SGT: 10 per wallet an hour, unchanged.<br>4. No SGT shows "No Seeker Genesis Token found" and that Watch still works; an outage shows "isn't available right now", never "no Seeker". |
+| FR-A15 | P1 | `.skr` names (ADR-012): with a wallet connected, the wallet step shows its `.skr` name beside the shortened address ("alice.skr · 9dyy…dmm"), from `GET /v1/skr/name` (primary name, else the first owned name; cached 1 h). No name or an outage shows the address alone. |
+| FR-A13 | P1 | Watch alerts (ADR-010):<br>1. On a confirmed Watch, the app passes the card's facts (liquidity, price, mint and freeze authority, top-10 share) to native `setWatch` as the baseline.<br>2. A JobScheduler job (`WatchJobService`, about hourly, any network, persisted) re-fetches each watched mint with the same `GET /v1/card` and network log, at most 25 per run, least recently checked first.<br>3. `WatchRules` compares with the baseline: issuer gains mint or freeze authority; liquidity down ≥ 30 %; top-10 share up ≥ 10 points; price up or down ≥ 50 %. Unknown facts are never compared.<br>4. New changes post one notification per token on channel `watch` ("$WIF changed since you watched"), with "Data by CoinGecko API". A change alerts once until it stops holding.<br>5. Home shows "Since you watched" (the first change in amber, else liquidity and price moves), when it was checked, and **Check now**. |
 
 ### 2.4 Worker (Cloudflare)
 
@@ -77,7 +80,7 @@ Requirement IDs are referenced by tasks in [IMPLEMENTATION_PLAN.md](IMPLEMENTATI
 | FR-W6 | P0 | `GET /health` returns `{ ok, cg_ok, cache_hits, cache_misses }`. |
 | FR-W7 | P1 | Personalisation: `onchain/wallets/{wallet}/balances?networks=solana`. If the mint is held, `held = { amount, value_usd }`. |
 | FR-W8 | P1 | `GET /v1/token/:mint/details` returns pools (top 3), 24 h hourly OHLCV of the top pool, and liquidity removals in the last 24 h (only if the pool's DEX is PumpSwap or Meteora DAMM v2; otherwise `liquidity_events: "unavailable"`). |
-| FR-W9 | P1 | `GET /v1/quote/exit?mint&amount&taker` proxies Jupiter `GET /swap/v2/order` (inputMint=mint, outputMint=USDC, amount=raw, taker). `POST /v1/execute` proxies `/swap/v2/execute`. Uses `JUP_API_KEY` if set. |
+| FR-W9 | P1 | `GET /v1/quote/exit?mint&amount&taker[&output=usdc\|skr]` proxies Jupiter `GET /swap/v2/order` (inputMint=mint, outputMint=USDC or SKR as pinned by the Worker, amount=raw, taker). `POST /v1/execute` proxies `/swap/v2/execute`. Uses `JUP_API_KEY` if set. |
 | FR-W10 | P1 | Basic abuse protection: per-IP limit of 60 requests per minute (KV counter or Cloudflare rate limiting). |
 | FR-W11 | P2 | `POST /v1/devices` and `DELETE /v1/devices/:token`, a 2-minute cron for held-token liquidity removals, and FCM push. |
 
@@ -122,6 +125,12 @@ postTestNotification(): Promise<void>;
 getMentions(limit: number): Promise<Mention[]>;
 getNetworkLog(limit: number): Promise<NetworkLogEntry[]>;
 clearData(): Promise<void>;
+// FR-A13 Watch alerts
+setWatch(w: { mint: string; symbol: string | null; at: number; base: CardFacts | null }): Promise<void>;
+removeWatch(mint: string): Promise<void>;
+syncWatches(list: { mint: string; symbol: string | null; at: number }[]): Promise<void>;
+getWatches(): Promise<NativeWatch[]>;       // base and last facts, checkedAt, dataAt, changes (alert lines)
+checkWatchesNow(): Promise<{ busy: boolean; checked: number; alerts: number; watches: NativeWatch[] }>;
 addListener('onMention' | 'onCard', cb): Subscription;
 ```
 
@@ -144,6 +153,7 @@ Specified in [API.md](API.md).
 |---|---|---|---|
 | `mentions` | Native SQLite | id, token, source_package, detected_at, card_status, card_latency_ms | Last 1,000 rows |
 | `network_log` | Native SQLite | id, at, method, path, query, status | Last 1,000 rows |
+| `watches` | Native SQLite | mint, symbol, watched_at, base and last facts (JSON), checked_at, data_at, alerted change keys | Until unwatched or cleared |
 | Prefs | Native SharedPreferences | allowlist, workerUrl, personalise, wallet, dedupe map (token → last_emit_ms) | Until cleared |
 | Watchlist | AsyncStorage | mint, added_at, memo_sig, cluster | Until cleared |
 | Card cache | Worker KV | `card:<mint>`, `cands:<TICKER>` (1 h); `bal:<wallet>` (10 min) | TTL |

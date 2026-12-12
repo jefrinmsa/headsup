@@ -13,7 +13,7 @@ import { Button, Group, Row, Screen } from '@/components/ui'
 import { WatchSheet } from '@/components/watch-sheet'
 import { space } from '@/constants/theme'
 import { useNetwork } from '@/features/network/use-network'
-import { USDC } from '@/lib/exit'
+import { EXIT_OUTPUTS, exitOutputs } from '@/lib/exit'
 import { getWatchlist, type WatchEntry } from '@/lib/storage'
 import { canWatch } from '@/lib/watch'
 import { fetchCard, normaliseToken, type WorkerResult } from '@/lib/worker'
@@ -121,10 +121,12 @@ export default function CardScreen() {
               onPress={() => setDetailsOpen(!detailsOpen)}
               label={detailsOpen ? 'Hide details' : 'Details: hourly price, top pools, liquidity removals'}
             />
-            {result.token !== USDC ? (
+            {exitOutputs(result.token).length > 0 ? (
               <Row
                 testID="card-exit"
-                title="Exit to USDC"
+                title={`Exit to ${exitOutputs(result.token)
+                  .map((o) => EXIT_OUTPUTS[o].symbol)
+                  .join(' or ')}`}
                 subtitle={chain === 'solana:mainnet' ? 'Swap with Jupiter on Solana Mainnet' : 'Needs Solana Mainnet'}
                 icon="swap_horiz"
                 iconTone="accent"
@@ -175,6 +177,7 @@ export default function CardScreen() {
           mint={card.token}
           symbol={card.symbol}
           name={card.name}
+          facts={card.facts}
           onWatched={loadWatching}
         />
       ) : null}

@@ -7,7 +7,17 @@ import {
   type SignatureBytes,
   type Transaction,
 } from '@solana/kit'
-import { decimalAmount, quoteExit, rawAmount, submitExit, type ExitQuote, type Request } from './exit'
+import {
+  decimalAmount,
+  exitOutputs,
+  quoteExit,
+  rawAmount,
+  SKR,
+  submitExit,
+  USDC,
+  type ExitQuote,
+  type Request,
+} from './exit'
 
 const taker = '51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j' as Address
 const encoder = getTransactionEncoder()
@@ -25,6 +35,8 @@ const quote: ExitQuote = {
   transaction: Base64.fromUint8Array(Uint8Array.from(encoder.encode(base))),
   requestId: 'abc',
   inputMint: 'mint',
+  outputMint: USDC,
+  output: 'usdc',
   taker,
   inAmount: '1234',
   outAmount: '20000',
@@ -54,6 +66,24 @@ describe('Jupiter Exit', () => {
   it('rejects a quote for a different wallet', async () => {
     const request = vi.fn(async () => quote) as Request
     await expect(quoteExit(request, 'mint', 'different', '1234')).rejects.toMatchObject({ code: 'invalid_quote' })
+  })
+  it('asks for the chosen output and refuses a quote into anything else', async () => {
+    const skrQuote = { ...quote, outputMint: SKR, output: 'skr' as const }
+    const request = vi.fn(async (_path: string) => skrQuote) as unknown as Request & { mock: { calls: string[][] } }
+    expect(await quoteExit(request, 'mint', taker, '1234', 'skr')).toBe(skrQuote)
+    expect(new URLSearchParams(request.mock.calls[0][0].split('?')[1]).get('output')).toBe('skr')
+    const wrong = vi.fn(async () => ({ ...quote, outputMint: USDC, output: 'skr' })) as Request
+    await expect(quoteExit(wrong, 'mint', taker, '1234', 'skr')).rejects.toMatchObject({ code: 'invalid_quote' })
+    const usdcForSkr = vi.fn(async () => quote) as Request
+    await expect(quoteExit(usdcForSkr, 'mint', taker, '1234', 'skr')).rejects.toMatchObject({ code: 'invalid_quote' })
+  })
+  it('never offers an exit into the same token', async () => {
+    expect(exitOutputs('mint')).toEqual(['usdc', 'skr'])
+    expect(exitOutputs(SKR)).toEqual(['usdc'])
+    expect(exitOutputs(USDC)).toEqual([])
+    const request = vi.fn(async () => quote) as Request
+    await expect(quoteExit(request, SKR, taker, '1', 'skr')).rejects.toMatchObject({ code: 'invalid_quote' })
+    expect(request).not.toHaveBeenCalled()
   })
   it('passes the reviewed transaction to the wallet and submits the signed bytes with the order ID', async () => {
     const request = vi.fn(async () => ({ signature: 'result', received: '20000' }))

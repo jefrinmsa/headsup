@@ -10,3 +10,8 @@ JUP_API_KEY=
 # Watch sponsor (ADR-008): DEVNET-ONLY fee payer, base58 of the 64-byte secret key. Fund at faucet.solana.com.
 # Production: npx wrangler secret put DEVNET_FEE_PAYER_KEY
 DEVNET_FEE_PAYER_KEY=
+
+# Seeker Genesis Token check (ADR-011): a Solana MAINNET RPC URL from a provider (Helius, Triton, QuickNode…).
+# Public Solana RPCs refuse requests from Workers. Keep any key in the URL secret.
+# Production: npx wrangler secret put MAINNET_RPC_URL
+MAINNET_RPC_URL=

@@ -1,11 +1,13 @@
 // On-device app state in AsyncStorage: onboarding, settings and the Watch list (FR-A5).
 // Nothing here leaves the phone.
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import type { SeekerStatus } from './seeker'
 
 const K = {
   onboarded: 'headsup:onboarded:v1',
   personalise: 'headsup:personalise:v1',
   watchlist: 'headsup:watchlist:v1',
+  seeker: 'headsup:seeker:v1',
 } as const
 
 export type WatchEntry = {
@@ -71,7 +73,17 @@ export async function removeFromWatchlist(mint: string): Promise<WatchEntry[]> {
   return next
 }
 
-/** Activity → Clear data: forgets the watch list too (the memos stay on devnet: they are public). */
+/** The last Seeker check answer (ADR-011), shown in Settings. Display only: the Worker decides the allowance. */
+export async function getSeekerStatus(): Promise<SeekerStatus | null> {
+  const s = await readJson<SeekerStatus | null>(K.seeker, null)
+  return s && typeof s.address === 'string' && typeof s.seeker === 'boolean' ? s : null
+}
+
+export async function setSeekerStatus(s: SeekerStatus): Promise<void> {
+  await AsyncStorage.setItem(K.seeker, JSON.stringify(s))
+}
+
+/** Activity → Clear data: forgets the watch list and Seeker answer (the memos stay on devnet: they are public). */
 export async function clearLocalData(): Promise<void> {
-  await AsyncStorage.multiRemove([K.watchlist])
+  await AsyncStorage.multiRemove([K.watchlist, K.seeker])
 }

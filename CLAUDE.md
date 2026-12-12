@@ -41,7 +41,7 @@ When a chat notification contains a Solana token address or `$TICKER`, Heads Up 
 | Native module | Local Expo module `app/modules/headsup-listener` (Kotlin, Expo Modules API). It contains `NotificationListenerService`, `Detector`, `CardFetcher` (OkHttp), `CardNotifier` (NotificationCompat) and `MentionStore` (SQLite). |
 | Worker | Cloudflare Workers (TypeScript), KV for the card cache. Optional D1 for devices (stretch). |
 | Data | CoinGecko Pro API (Analyst), `https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key` |
-| Swaps | Jupiter Swap API v2: `https://api.jup.ag/swap/v2/order` and `/execute`, proxied by the Worker |
+| Swaps | Jupiter Swap API v2: `https://api.jup.ag/swap/v2/order` and `/execute`, proxied by the Worker; output USDC or SKR |
 | Tests | Vitest (app and Worker), JUnit (Kotlin detector), manual and instrumented checks from [docs/TEST_PLAN.md](docs/TEST_PLAN.md) |
 
 ## Repository map
@@ -62,7 +62,8 @@ app/                               Expo app (template expo-kit-minimal, keep its
     setup-steps.tsx                setup pieces shared by onboarding, Home and Settings
     card-view.tsx                  card hero, metric grid, "Stands out", facts list; candidates, empty/error states, skeleton
     watch-sheet.tsx                Watch (sponsored devnet memo)
-    exit-sheet.tsx                 Exit (Jupiter quote → sign → execute, mainnet only)
+    seeker-check.tsx               Settings → Seeker: Seeker Genesis Token check (ADR-011)
+    exit-sheet.tsx                 Exit into USDC or SKR (Jupiter quote → sign → execute, mainnet only)
     token-details.tsx              Details: hourly chart, pools, liquidity events
     card-preferences.tsx           holdings opt-in → setConfig({ wallet })
     attribution.tsx                "Data by CoinGecko API"
@@ -76,6 +77,9 @@ app/                               Expo app (template expo-kit-minimal, keep its
     worker.ts                      typed card client (pure parsing; transport injected)
     worker-transport.ts            card transport: native fetchCard (same OkHttp client and network log)
     watch.ts                       Watch flow (ADR-008)
+    skr-name.ts                    .skr name beside the wallet address (GET /v1/skr/name)
+    seeker.ts                      Seeker check flow: challenge → wallet signIn → verify (ADR-011)
+    watch-alerts.ts                Watch baseline and "Since you watched" words (rules live in WatchRules.kt)
     exit.ts                        Exit flow
     prototype-six-api.ts           JS transport for Exit and details calls (logged via logRequest)
     storage.ts                     AsyncStorage: onboarding, settings, watchlist
@@ -98,22 +102,28 @@ app/                               Expo app (template expo-kit-minimal, keep its
       CardModel.kt                 pure parser of Worker answers for the notification
       CardNotifier.kt              channel "cards"; actions as deep-link PendingIntents
       TestNotifier.kt              "Alpha Calls (test)" sample notification
-      MentionStore.kt              SQLite: mentions, network_log (no message text columns)
+      MentionStore.kt              SQLite: mentions, network_log, watches (no message text columns)
+      WatchRules.kt                Watch alert rules: compare watched facts with the baseline (pure, unit-tested)
+      WatchChecker.kt              hourly JobScheduler job (WatchJobService): re-check watched mints, post alerts
       Prefs.kt                     allowlist, workerUrl, wallet (opt-in), dedupe map, hidden-preview counts
       HeadsUpListenerModule.kt     Expo module: JS API + events
-    android/src/test/              JUnit: Base58, Detector corpus, Dedupe, CardModel, CardFetcher URL
+    android/src/test/              JUnit: Base58, Detector corpus, Dedupe, CardModel, CardFetcher URL, WatchRules
 worker/
   src/index.ts                     entrypoint (default handler only; logs path, status, ms)
   src/app.ts                       router, rate limit, KV cache, card endpoints
   src/card.ts                      card and candidates builders (pure)
   src/coingecko.ts                 CoinGecko client (key header, 2 s timeout)
   src/holder.ts                    holdings and token details
-  src/jupiter.ts                   Exit quote / execute proxy
-  src/watch.ts                     Watch prepare and exact-shape co-sign (ADR-008)
+  src/jupiter.ts                   Exit quote / execute proxy (output USDC or SKR, mint pinned)
+  src/watch.ts                     Watch prepare and exact-shape co-sign (ADR-008); Seeker allowance per SGT
+  src/skr.ts                       .skr reverse lookup with KV cache (ADR-012)
+  src/seeker.ts                    Seeker Genesis Token check: SIWS challenge/verify + mainnet SGT lookup (ADR-011)
   src/validate.ts                  token format checks (reject anything else)
   src/format.ts, src/types.ts      line formatting, response types
   scripts/watch-e2e.mjs            Watch check against a running Worker and devnet
+  scripts/sgt-check.mjs            live SGT lookup check against mainnet (from a computer)
   wrangler.jsonc                   KV, rate limit, observability (invocation logs off)
+dapp-store/                        Solana dApp Store: listing.json, media/, make-media.mjs, check.mjs
 corpus/messages.jsonl              labelled detector test messages (114)
 docs/                              all specs; docs/checkpoints/ holds the evidence per checkpoint
 ```

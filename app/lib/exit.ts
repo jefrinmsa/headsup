@@ -2,11 +2,26 @@ import { getTransactionDecoder, type Address } from '@solana/kit'
 import { Base64 } from 'js-base64'
 
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+/** SKR, Solana Mobile's token (official mint; 6 decimals). Must match worker/src/jupiter.ts. */
+export const SKR = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
+export const EXIT_OUTPUTS = {
+  usdc: { mint: USDC, symbol: 'USDC', decimals: 6 },
+  skr: { mint: SKR, symbol: 'SKR', decimals: 6 },
+} as const
+export type ExitOutput = keyof typeof EXIT_OUTPUTS
+
+/** Outputs this token can exit into: not into itself, and none for USDC (Exit leaves a token for a stable one). */
+export function exitOutputs(mint: string): ExitOutput[] {
+  if (mint === USDC) return []
+  return (Object.keys(EXIT_OUTPUTS) as ExitOutput[]).filter((o) => EXIT_OUTPUTS[o].mint !== mint)
+}
 
 export type ExitQuote = {
   transaction: string
   requestId: string
   inputMint: string
+  outputMint: string
+  output: ExitOutput
   taker: string
   inAmount: string
   outAmount: string
@@ -43,11 +58,20 @@ export class ExitError extends Error {
   }
 }
 
-export async function quoteExit(request: Request, mint: string, wallet: string, amount: string) {
-  const query = new URLSearchParams({ mint, taker: wallet, amount })
+export async function quoteExit(
+  request: Request,
+  mint: string,
+  wallet: string,
+  amount: string,
+  output: ExitOutput = 'usdc',
+) {
+  if (!exitOutputs(mint).includes(output)) throw new ExitError('invalid_quote')
+  const query = new URLSearchParams({ mint, taker: wallet, amount, output })
   const quote = await request<ExitQuote>(`/v1/quote/exit?${query}`)
   if (
     quote.inputMint !== mint ||
+    quote.outputMint !== EXIT_OUTPUTS[output].mint ||
+    quote.output !== output ||
     quote.taker !== wallet ||
     quote.inAmount !== amount ||
     !/^\d+$/.test(quote.outAmount) ||

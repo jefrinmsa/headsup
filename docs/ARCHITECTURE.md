@@ -68,7 +68,8 @@ flowchart LR
 | `CardFetcher` | HTTP GET to the Worker with timeouts and a retry; write the network log | `CardFetcher.kt` |
 | `CardNotifier` | Build and post the card notification; action PendingIntents (deep links) | `CardNotifier.kt` |
 | `CardModel` / `CardPipeline` | Parse Worker JSON into a card result, build notification text (pure, JVM-tested); run fetch → notify → record for one mention | `CardModel.kt`, `CardPipeline.kt` |
-| `MentionStore` | SQLite tables `mentions` and `network_log`; trim to 1,000 rows | `MentionStore.kt` |
+| `MentionStore` | SQLite tables `mentions` and `network_log` (trimmed to 1,000 rows) and `watches` | `MentionStore.kt` |
+| `WatchRules` / `WatchChecker` | Watch alerts (FR-A13, ADR-010): compare a watched token's facts with its baseline (pure, JVM-tested); hourly JobScheduler job that re-fetches watched mints and posts "changed since you watched" notifications | `WatchRules.kt`, `WatchChecker.kt` (`WatchJobService`) |
 | `Prefs` | Allowlist, workerUrl, personalise and wallet, dedupe map | `Prefs.kt` |
 | `HeadsUpListenerModule` | Expo module: JS API (status, settings intents, chat apps, config, test notification, history, `logRequest` for JS-side requests) and events | `HeadsUpListenerModule.kt`, `TestNotifier.kt`, `src/index.ts` |
 | Expo app | Onboarding, Home, card details, Activity, Settings, Privacy; Watch (P4) and Exit (P6) flows; debug-only Developer screen keeps the template wallet panels for e2e | `app/app/*`, `app/components/*`, `app/hooks/*` |
@@ -154,6 +155,18 @@ sequenceDiagram
   P-->>A: signature → explorer link, watchlist += mint
 ```
 
+### 3.3a Watch alerts (FR-A13, ADR-010)
+
+```
+Watch confirmed ──► setWatch(mint, baseline facts) ──► watches (native SQLite)
+JobScheduler (≈ hourly, any network, persisted) ──► WatchJobService
+   for each watched mint (≤ 25, least recently checked first):
+      CardFetcher GET /v1/card?token=<mint>  (same client and network log)
+      WatchRules.changes(baseline, now) ──► new change? ──► notification "$WIF changed since you watched"
+      record last facts, checked_at, data_at, alerted keys
+Home ──► getWatches() "Since you watched" · Check now ──► checkWatchesNow()
+```
+
 ### 3.4 Exit with Jupiter (P1, mainnet)
 
 ```mermaid
@@ -164,10 +177,10 @@ sequenceDiagram
   participant P as Wallet provider
   participant WA as Wallet
   A->>W: GET /v1/quote/exit?mint&amount&taker
-  W->>J: GET /order?inputMint&outputMint=USDC&amount&taker
+  W->>J: GET /order?inputMint&outputMint=USDC|SKR&amount&taker
   J-->>W: {transaction(base64), requestId, outAmount, priceImpact…}
   W-->>A: same
-  A->>A: show "You get ≈ $X USDC · impact Y%"
+  A->>A: show "Estimated output X USDC (or SKR) · impact Y%"
   A->>P: signTransactions([bytes])
   P->>WA: sign
   WA-->>P: signed tx

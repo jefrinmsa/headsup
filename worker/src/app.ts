@@ -5,7 +5,9 @@ import { buildCandidates, buildCard, unknownCard, type CgInfo, type CgPools, typ
 import { cgGet, cgPaths, type FetchFn } from './coingecko';
 import type { AnyCard, Candidates, Card, ErrorCard, Unknown } from './types';
 import { isPublicKey, parseCardQuery } from './validate';
-import { cosignWatch, isBlockhash, prepareWatch } from './watch';
+import { cosignWatch, isBlockhash, prepareWatch, SEEKER_LIMIT_PER_HOUR, WALLET_LIMIT_PER_HOUR } from './watch';
+import { issueChallenge, rpcLookup, verifySeeker, type SgtLookup } from './seeker';
+import { rpcSkrLookup, skrName, type SkrLookup } from './skr';
 import { holding, tokenDetails } from './holder';
 import { executeExit, exitQuote } from './jupiter';
 
@@ -13,7 +15,7 @@ export const VERSION = '0.2.0';
 const CARD_TTL_S = 3600;
 const DEFAULT_RETRY_S = 30;
 
-export type Deps = { fetch: FetchFn; now: () => number };
+export type Deps = { fetch: FetchFn; now: () => number; sgtLookup?: SgtLookup | null; skrLookup?: SkrLookup | null };
 const MAX_POST_BYTES = 4096;
 
 /** Per-isolate counters for /health (reset when the isolate is recycled). */
@@ -41,6 +43,7 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
 		});
 	}
 	if (url.pathname.startsWith('/v1/watch/')) return handleWatch(req, url, env, deps);
+	if (url.pathname.startsWith('/v1/seeker/')) return handleSeeker(req, url, env, deps);
 	if (url.pathname === '/v1/execute') {
 		if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 		const body = await readJson(req, ['signedTransaction', 'requestId', 'lastValidBlockHeight']);
@@ -70,6 +73,13 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
 	if (url.pathname === '/v1/quote/exit') {
 		const result = await exitQuote(url.searchParams, env.JUP_API_KEY, deps.fetch);
 		return json(result.body, result.status);
+	}
+	if (url.pathname === '/v1/skr/name') {
+		const wallet = url.searchParams.get('address');
+		if ([...url.searchParams.keys()].length !== 1 || !wallet || !isPublicKey(wallet)) return json({ error: 'invalid_wallet' }, 400);
+		const lookup = deps.skrLookup !== undefined ? deps.skrLookup : rpcSkrLookup(env.MAINNET_RPC_URL);
+		const name = await skrName(env.CARDS, wallet, lookup);
+		return name ? json(name) : json({ error: 'names_unavailable' }, 503);
 	}
 	const details = /^\/v1\/token\/([^/]+)\/details$/.exec(url.pathname);
 	if (details) {
@@ -125,6 +135,35 @@ async function handleWatch(req: Request, url: URL, env: Env, deps: Deps): Promis
 		if (!b) return json({ error: 'invalid_body' }, 400);
 		const r = await cosignWatch(env, b.transaction, deps.now());
 		return r.ok ? json(r.value) : json({ error: r.error, message: r.message }, r.status);
+	}
+	return json({ error: 'not_found' }, 404);
+}
+
+/** ADR-011: Seeker Genesis Token check. POST only, exact JSON bodies, no query parameters. */
+async function handleSeeker(req: Request, url: URL, env: Env, deps: Deps): Promise<Response> {
+	if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+	if ([...url.searchParams.keys()].length > 0) return json({ error: 'unknown_param' }, 400);
+	if (url.pathname === '/v1/seeker/challenge') {
+		const b = await readJson(req, []);
+		if (!b) return json({ error: 'invalid_body' }, 400);
+		try {
+			return json(await issueChallenge(env, deps.now()));
+		} catch {
+			return json({ error: 'seeker_check_unavailable', message: 'The Seeker check is not available right now' }, 503);
+		}
+	}
+	if (url.pathname === '/v1/seeker/verify') {
+		const b = await readJson(req, ['address', 'nonce', 'signature', 'signedMessage']);
+		if (!b) return json({ error: 'invalid_body' }, 400);
+		const lookup = deps.sgtLookup !== undefined ? deps.sgtLookup : rpcLookup(env);
+		let r;
+		try {
+			r = await verifySeeker(env, { address: b.address, nonce: b.nonce, signature: b.signature, signedMessage: b.signedMessage }, lookup, deps.now());
+		} catch {
+			return json({ error: 'seeker_check_unavailable', message: 'The Seeker check is not available right now' }, 503);
+		}
+		if (!r.ok) return json({ error: r.error, message: r.message }, r.status);
+		return json({ ...r.value, watch_limit_per_hour: r.value.seeker ? SEEKER_LIMIT_PER_HOUR : WALLET_LIMIT_PER_HOUR });
 	}
 	return json({ error: 'not_found' }, 404);
 }

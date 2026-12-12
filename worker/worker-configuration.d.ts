@@ -6,6 +6,7 @@ interface __BaseEnv_Env {
 	CG_PRO_API_KEY: string;
 	JUP_API_KEY: string;
 	DEVNET_FEE_PAYER_KEY: string;
+	MAINNET_RPC_URL: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -18,7 +19,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CG_PRO_API_KEY" | "JUP_API_KEY" | "DEVNET_FEE_PAYER_KEY">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CG_PRO_API_KEY" | "JUP_API_KEY" | "DEVNET_FEE_PAYER_KEY" | "MAINNET_RPC_URL">> {}
 }
 declare module "*.txt" {
 	const value: string;

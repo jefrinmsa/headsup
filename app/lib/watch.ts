@@ -55,7 +55,8 @@ export const WATCH_MESSAGES: Record<WatchErrorCode, string> = {
   declined: 'You declined in your wallet. Nothing was sent.',
   wallet_unreachable: "Couldn't reach your wallet. Open your wallet app once, then try again.",
   wallet_error: 'Your wallet reported an error. Nothing was sent.',
-  rate_limited: 'Too many Watch requests for now. Try again in an hour.',
+  rate_limited:
+    'Too many Watch requests for now. Try again in an hour. Seeker owners can verify in Settings for a higher limit.',
   unavailable: "Watch isn't available right now. Nothing was recorded. Try again later.",
   network: "Couldn't reach the network. Check your connection and try again.",
   expired: 'That took too long and the request expired. Nothing was recorded. Try again.',

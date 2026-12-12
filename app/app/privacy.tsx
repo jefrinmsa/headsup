@@ -42,7 +42,8 @@ export default function PrivacyScreen() {
       <Section icon="smartphone" title="What is kept on your phone">
         <P>
           The token address or $TICKER, which app it came from, when, and whether a card was shown. A log of the
-          app&apos;s network requests. Your watch list and settings. Activity shows all of it; Clear data deletes it.
+          app&apos;s network requests. Your watch list, the public facts of tokens you watch, and your settings.
+          Activity shows all of it; Clear data deletes it.
         </P>
       </Section>
       <Section icon="north_east" title="What is sent, and to whom">
@@ -53,16 +54,28 @@ export default function PrivacyScreen() {
         </P>
         <P>
           Watch sends the token address, your wallet address and the signed note to the Heads Up server, which keeps a
-          count per wallet address for up to 2 hours to limit abuse, and sends the note to Solana devnet. Notes on
-          devnet are public, like everything on a blockchain.
+          count per wallet address for up to 2 hours to limit abuse and adds its fee signature. The app then sends the
+          note to Solana devnet. Notes on devnet are public, like everything on a blockchain.
+        </P>
+        <P>
+          For each token you watch, Heads Up looks up its address about once an hour, the same way as a card, so it can
+          tell you when liquidity, issuer powers, top holders or price change a lot.
+        </P>
+        <P>
+          Only if you tap Verify my Seeker in Settings, your wallet signs a sign-in message (no transaction, no funds)
+          and the Heads Up server reads your wallet&apos;s Seeker Genesis Token on Solana Mainnet through an RPC
+          provider. If you hold one, the server keeps your public wallet address and that token&apos;s address for 7
+          days to give you a higher Watch allowance.
         </P>
         <P>
           Show what I hold is off by default. When you turn it on and connect a wallet, mint lookups send your public
           address to the Heads Up server and CoinGecko. The server caches wallet balances for up to 10 minutes.
         </P>
         <P>
-          Exit sends the mint, amount and public address to Jupiter through the Heads Up server. If you approve the swap
-          in your wallet, Jupiter receives the signed transaction and can settle it on Solana Mainnet.
+          With a wallet connected, the Heads Up server looks up its .skr name on Solana Mainnet from your public
+          address, to show it beside the address. Exit sends the mint, amount, the token you receive (USDC or SKR) and
+          public address to Jupiter through the Heads Up server. If you approve the swap in your wallet, Jupiter
+          receives the signed transaction and can settle it on Solana Mainnet.
         </P>
       </Section>
       <Section icon="block" title="What is never done">

@@ -16,6 +16,12 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 [Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.1.0)](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0)
 
+**What to look for in 3 minutes** ([full steps](#try-it-as-a-judge-emulator-about-3-minutes)):
+
+1. Finish onboarding and tap **Send test notification**. About a second later the Heads Up card arrives as its own notification, with no tap from you.
+2. Tap **Watch** and sign in Fake Wallet. It's a real devnet transaction, and Heads Up pays the fee.
+3. Open **Activity**. It lists every request the app made, and never the message text.
+
 ---
 
 ## Contents
@@ -25,6 +31,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 - [How it works](#how-it-works)
 - [How Coingecko API is used](#how-coingecko-api-is-used)
 - [How Solana Mobile is used](#how-solana-mobile-is-used)
+- [More features](#more-features)
 - [Privacy](#privacy)
 - [Setup for developers](#setup-for-developers)
 - [Environment variables](#environment-variables)
@@ -48,13 +55,6 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 |---|---|---|
 | <img src="docs/screenshots/home.png" width="240" alt="Home: listening status, a test button, recent tokens and the Watching list"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding: what Heads Up does, the privacy promise and setup progress, 3 of 3 done"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity: tokens seen, never the message, and every network request the app made"> |
 
----|---|---|
-| <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification under a chat message"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card screen with liquidity, pool age, authorities, holders and Watch button"> | <img src="docs/screenshots/candidates.png" width="240" alt="Two tokens called $BONK, each with liquidity and pool age"> |
-
-| Watch, signed on devnet | Activity: what was sent | Onboarding |
-|---|---|---|
-| <img src="docs/screenshots/watch-confirmed.png" width="240" alt="Watching. Devnet confirmed the note, with explorer link"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity screen listing mentions and every network request"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding steps: notifications, notification access, chat apps"> |
-
 ---
 
 ## Try it as a judge (emulator, about 3 minutes)
@@ -72,7 +72,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 3. **Tap the card**, then **Watch**. In Fake Wallet, check that the cluster is **devnet**, then authorize and sign the test memo. Fake Wallet may show an app-identity verification warning for this sideloaded candidate. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
 4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
-To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get "2 tokens called $BONK" and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then says message previews look hidden.
+To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get "2 tokens called $BONK" and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
 
 On a fresh emulator install, the 1.1.0 APK reached the first card in **2 min 6 s**, including Android's restricted-settings prompts, and the card itself appeared **1.0 s** after the message (scripted run of [`app/e2e/judge-path.sh`](app/e2e/judge-path.sh)). Verification for 1.0.0: [CP7](docs/checkpoints/CP7.md).
 
@@ -98,6 +98,7 @@ Chat app notification ──► HeadsUpListener (Kotlin, on device, works with t
 2. **Look up.** Only the token string goes to the Heads Up Worker, which holds the CoinGecko key, calls CoinGecko and caches the card for an hour.
 3. **Notify.** Heads Up posts the facts as a notification. A `$TICKER` shared by several tokens gets a list of candidates, never a guess.
 4. **Watch.** The app asks the Worker to prepare a memo transaction, your wallet signs it through Mobile Wallet Adapter, the Worker checks its exact shape and adds the fee payer's signature, and the app sends it to devnet ([ADR-008](docs/DECISIONS.md)).
+5. **Alert.** About once an hour, even with the app closed, Heads Up re-checks every token you watch and notifies you when something changes a lot since you watched: the issuer can now mint or freeze, liquidity fell 30% or more, the top 10 holders gained 10 points, or the price moved 50% either way ([ADR-010](docs/DECISIONS.md)).
 
 ---
 
@@ -119,23 +120,29 @@ Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key l
 
 - **Official template:** created with `npx solana-mobile@latest create` (template `expo-kit-minimal`: Expo, React Native, `@solana/kit`, Seeker Connect).
 - **Mobile Wallet Adapter (Seeker Connect):** connect, and sign the **Watch** memo transaction. Keys stay in the wallet (Seed Vault on Seeker); the app never sees them, and Watch moves no funds.
+- **SKR and `.skr` names:** Exit can swap into SKR as well as USDC, and the wallet step shows your `.skr` name beside the shortened address, resolved on mainnet with `@solana-mobile/skr-domain` ([ADR-012](docs/DECISIONS.md)).
+- **Seeker Genesis Token perk:** Settings → Seeker → **Verify my Seeker** signs a Sign-In With Solana message; the Worker checks the signature for that address and reads its Seeker Genesis Token on mainnet with `@solana-mobile/skr-genesis-token`. Verified Seekers get 30 sponsored Watches an hour per phone (counted per SGT, so one phone counts once) instead of 10. Without an SGT, as on the emulator, it says so and Watch works as before ([ADR-011](docs/DECISIONS.md)).
 - **Deployed on devnet:** each Watch is a real devnet transaction: the user's wallet signs, and the Worker pays the fee from a devnet-only sponsor account.
 - **Phone-only capability:** an Android `NotificationListenerService` in a custom Kotlin Expo module does detection, lookup and the card notification natively, so cards arrive even when the app is closed. This couldn't exist as a web app.
 - **Judge path:** works on an emulator with Fake Wallet or Mock MWA Wallet.
+- **Ready for the Solana dApp Store:** listing text within the portal's limits, a 512 px icon, a 1200×600 banner, seven 9:16 previews, public privacy and terms pages, and a checker that verifies the listing and the release APK (package, versions, arm64-v8a, release key). See [dapp-store/](dapp-store/README.md).
 
 ---
 
-## Prototype 6 features
+## More features
 
-- **Holdings.** Connect a wallet and enable **Show what I hold** in Settings. Mint cards can show the detected token's mainnet amount and USD value. The setting is off initially.
+- **Watch alerts.** Every token you watch is re-checked about once an hour by an Android background job, so alerts arrive even when the app is closed: "$WIF changed since you watched · Liquidity fell 45% since you watched ($2M → $1.1M)". Home shows what moved since you watched and when it was checked, with **Check now** to check on demand.
 - **Details.** Open a token card and tap **Details** for hourly USD closes, up to three pools, and recent liquidity removals for supported venues.
-- **Exit.** Switch to **Solana Mainnet** in Settings, open a card for a held mint, enter an amount, and review the Jupiter quote. A swap requires a separate wallet approval. Devnet Watch remains the no-funds judge path.
+- **Holdings.** Connect a wallet and turn on **Show what I hold** in Settings. Cards for an address then show how much of that token the wallet holds on mainnet and its USD value. It's off until you turn it on.
+- **Exit.** Switch to **Solana Mainnet** in Settings, open the card of a token you hold, choose **USDC** or **SKR** (Solana Mobile's token), enter an amount and review the Jupiter quote. The swap needs its own approval in your wallet. Exit needs real funds, so the judge path uses devnet Watch instead.
+
+---
 
 ## Privacy
 
 - Notifications are read **only from apps you switch on**. Banking and authenticator apps are never offered.
 - Detection runs **on the phone**. Message text is never logged, stored or sent.
-- Card lookups send the detected token string and include a public wallet address only with holdings enabled and a connected wallet. Watch and Exit use their own wallet approval flows.
+- Card lookups send the detected token string and include a public wallet address only with holdings enabled and a connected wallet. Watch alerts look up each watched token's address the same way, about once an hour. Watch and Exit use their own wallet approval flows.
 - **Activity** shows every request the app made, so you can check this yourself. **Clear data** deletes everything Heads Up stored.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md), also in the app under Settings → Privacy policy.
@@ -195,6 +202,7 @@ Examples: [.env.example](.env.example) (app) and [worker/.dev.vars.example](work
 │  ├─ plugins/                   config plugins: debug-only network config, release signing
 │  └─ e2e/                       emulator tests: Fake Wallet, judge path, TalkBack tools
 ├─ worker/                       Cloudflare Worker: CoinGecko card builder, Watch prepare/co-sign
+├─ dapp-store/                   Solana dApp Store listing, media, checker
 ├─ corpus/messages.jsonl         labelled test messages for the detector
 ├─ docs/                         PRD, TRD, architecture, API, tests, setup, privacy, decisions, checkpoints
 └─ .env.example
@@ -211,6 +219,8 @@ Examples: [.env.example](.env.example) (app) and [worker/.dev.vars.example](work
 | [docs/DESIGN.md](docs/DESIGN.md) | Design system: tokens, components, screen patterns, copy rules |
 | [docs/SETUP.md](docs/SETUP.md) | Dev environment, emulator, wallets, release build, troubleshooting |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | Privacy policy for notification access |
+| [docs/TERMS.md](docs/TERMS.md) | Terms of use |
+| [dapp-store/](dapp-store/README.md) | Solana dApp Store listing, media and submission steps |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) and [docs/checkpoints/](docs/checkpoints/) | Test plan and the evidence for each checkpoint |
 | [docs/PRD.md](docs/PRD.md), [docs/TRD.md](docs/TRD.md) | Product and technical requirements |
 | [docs/PROTOTYPES.md](docs/PROTOTYPES.md) | Build plan by prototype and checkpoint |

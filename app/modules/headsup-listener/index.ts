@@ -45,6 +45,33 @@ export type NetworkLogEntry = {
   status: number
 }
 
+/** Public token facts a watch compares (a subset of the Worker card's `facts`). */
+export type WatchFacts = {
+  liquidityUsd: number | null
+  priceUsd: number | null
+  mintAuthority: boolean | null
+  freezeAuthority: boolean | null
+  top10Pct: number | null
+}
+
+/** FR-A13: one watched token as the native background check sees it. */
+export type NativeWatch = {
+  mint: string
+  symbol: string | null
+  watchedAt: number
+  /** Facts when you watched (null until the first check for a watch synced without them). */
+  base: WatchFacts | null
+  /** Facts at the latest check. */
+  last: WatchFacts | null
+  checkedAt: number | null
+  /** When the Worker fetched those facts from CoinGecko (cards are cached up to an hour). */
+  dataAt: number | null
+  /** Changes that hold now, in the same words as the alert. */
+  changes: string[]
+}
+
+export type WatchCheckResult = { busy: boolean; checked: number; alerts: number; watches: NativeWatch[] }
+
 type HeadsUpListenerNative = {
   getStatus(): Promise<ListenerStatus>
   openNotificationAccessSettings(): void
@@ -59,6 +86,11 @@ type HeadsUpListenerNative = {
   postTestNotification(): Promise<boolean>
   logRequest(method: 'GET' | 'POST', path: string, query: string, status: number): Promise<void>
   clearData(): Promise<void>
+  setWatch(mint: string, symbol: string | null, watchedAt: number, baseJson: string | null): Promise<void>
+  removeWatch(mint: string): Promise<void>
+  syncWatches(json: string): Promise<void>
+  getWatches(): Promise<NativeWatch[]>
+  checkWatchesNow(): Promise<WatchCheckResult>
   addListener(event: 'onMention', listener: (m: Mention) => void): EventSubscription
   addListener(event: 'onCard', listener: (c: CardEvent) => void): EventSubscription
 }
@@ -83,6 +115,19 @@ export const HeadsUpListener = {
   logRequest: (method: 'GET' | 'POST', path: string, query: string, status: number) =>
     native.logRequest(method, path, query, status),
   clearData: () => native.clearData(),
+  /**
+   * FR-A13: start re-checking a watched token in the background. `base` is the card's `facts` when the
+   * user watched (snake_case, as the Worker sends them); null keeps an existing baseline.
+   */
+  setWatch: (w: { mint: string; symbol: string | null; at: number; base: Record<string, unknown> | null }) =>
+    native.setWatch(w.mint, w.symbol, w.at, w.base ? JSON.stringify(w.base) : null),
+  removeWatch: (mint: string) => native.removeWatch(mint),
+  /** Makes the background check follow the app's watch list (adds missing, removes the rest). */
+  syncWatches: (list: { mint: string; symbol: string | null; at: number }[]) =>
+    native.syncWatches(JSON.stringify(list.map(({ mint, symbol, at }) => ({ mint, symbol, at })))),
+  getWatches: () => native.getWatches(),
+  /** Checks every watch now, posts alerts for new changes, returns the updated watches. */
+  checkWatchesNow: () => native.checkWatchesNow(),
   onMention: (cb: (m: Mention) => void): EventSubscription => native.addListener('onMention', cb),
   onCard: (cb: (c: CardEvent) => void): EventSubscription => native.addListener('onCard', cb),
 }

@@ -3,6 +3,11 @@ import { isRawAmount } from './holder';
 import { base58Decode, isPublicKey } from './validate';
 
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+/** SKR, Solana Mobile's token (mint from the official launch post; 6 decimals, like USDC). */
+export const SKR = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3';
+/** Exit outputs the Worker allows: the output mint is pinned here, never taken from the request. */
+export const EXIT_OUTPUTS = { usdc: USDC, skr: SKR } as const;
+type ExitOutput = keyof typeof EXIT_OUTPUTS;
 const BASE = 'https://api.jup.ag/swap/v2';
 const encodedTx = (v: unknown): v is string => typeof v === 'string' && v.length <= 1650 && v.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
 const orderId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
@@ -27,15 +32,21 @@ export async function exitQuote(params: URLSearchParams, key: string | undefined
 	const mint = params.get('mint');
 	const taker = params.get('taker');
 	const amount = params.get('amount');
-	if ([...params].length !== 3 || !mint || mint === USDC || !isPublicKey(mint) || !taker || !isPublicKey(taker) || !isRawAmount(amount)) {
+	const outParam = params.get('output');
+	const known = new Set(['mint', 'taker', 'amount', 'output']);
+	const keys = [...params.keys()];
+	const output: ExitOutput | null = outParam === null ? 'usdc' : outParam === 'usdc' || outParam === 'skr' ? outParam : null;
+	const outMint = output ? EXIT_OUTPUTS[output] : null;
+	if (keys.length !== new Set(keys).size || keys.length !== (outParam === null ? 3 : 4) || !keys.every((k) => known.has(k)) ||
+		!outMint || !mint || mint === outMint || mint === USDC || !isPublicKey(mint) || !taker || !isPublicKey(taker) || !isRawAmount(amount)) {
 		return { status: 400, body: { error: 'invalid_quote' } };
 	}
-	const query = new URLSearchParams({ inputMint: mint, outputMint: USDC, amount, taker });
+	const query = new URLSearchParams({ inputMint: mint, outputMint: outMint, amount, taker });
 	const { data: d, status } = await call(`/order?${query}`, key, fetch);
 	if (status === 429) return { status, body: { error: 'jupiter_busy' } };
 	if (status >= 500 || status === 401 || status === 403) return { status: 502, body: { error: 'jupiter_unavailable' } };
 	if (status !== 200 || !encodedTx(d.transaction) || !orderId(d.requestId)) return { status: 422, body: { error: 'no_route' } };
-	if (d.inputMint !== mint || d.outputMint !== USDC || d.taker !== taker || d.inAmount !== amount ||
+	if (d.inputMint !== mint || d.outputMint !== outMint || d.taker !== taker || d.inAmount !== amount ||
 		!isRawAmount(d.outAmount) || !isRawAmount(d.otherAmountThreshold) || BigInt(d.otherAmountThreshold) > BigInt(d.outAmount)) {
 		return { status: 502, body: { error: 'invalid_jupiter_quote' } };
 	}
@@ -43,7 +54,7 @@ export async function exitQuote(params: URLSearchParams, key: string | undefined
 		const fee = d[`${type}FeeLamports`];
 		return total + (d[`${type}FeePayer`] === taker && typeof fee === 'number' && Number.isSafeInteger(fee) && fee >= 0 ? fee : 0);
 	}, 0);
-	return { status: 200, body: { transaction: d.transaction, requestId: d.requestId, inputMint: mint, taker, inAmount: amount,
+	return { status: 200, body: { transaction: d.transaction, requestId: d.requestId, inputMint: mint, outputMint: outMint, output, taker, inAmount: amount,
 		outAmount: d.outAmount, minimumOutAmount: d.otherAmountThreshold,
 		priceImpact: typeof d.priceImpact === 'number' && Number.isFinite(d.priceImpact) ? d.priceImpact : null,
 		feeBps: typeof d.feeBps === 'number' && Number.isFinite(d.feeBps) ? d.feeBps : null,

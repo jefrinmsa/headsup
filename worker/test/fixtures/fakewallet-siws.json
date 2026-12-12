@@ -1,0 +1,16 @@
+{
+ "note": "Captured 12 Dec 2026 from fakewallet (MWA) on an emulator via the app: a real Sign-In With Solana output for a Worker-issued payload. Public data only.",
+ "issued": {
+  "domain": "headsup.app",
+  "statement": "Heads Up: verify this wallet holds a Seeker Genesis Token. This signs no transaction and moves no funds.",
+  "uri": "https://headsup.app",
+  "version": "1",
+  "chainId": "solana:mainnet",
+  "nonce": "5b9272dd533706b4ccc4896e26c3aa58",
+  "issuedAt": "2026-12-12T14:12:18.592Z",
+  "expirationTime": "2026-12-12T14:17:18.592Z"
+ },
+ "address": "58yqLpjYTPB7LoNyezrnYC2XLiCx5YSh1nWW2jZeoKjm",
+ "signature": "L63rgNmsbjAAn4ePG94/wr+cBWMn7VQeh6YIxcIXZabuHVIWPZN6PimjgSWK3FEvJxVCOErsiDnF8MB0LYVFBA==",
+ "signedMessage": "aGVhZHN1cC5hcHAgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50Ogo1OHlxTHBqWVRQQjdMb055ZXpybllDMlhMaUN4NVlTaDFuV1cyalplb0tqbQoKSGVhZHMgVXA6IHZlcmlmeSB0aGlzIHdhbGxldCBob2xkcyBhIFNlZWtlciBHZW5lc2lzIFRva2VuLiBUaGlzIHNpZ25zIG5vIHRyYW5zYWN0aW9uIGFuZCBtb3ZlcyBubyBmdW5kcy4KClVSSTogaHR0cHM6Ly9oZWFkc3VwLmFwcApWZXJzaW9uOiAxCkNoYWluIElEOiBzb2xhbmE6bWFpbm5ldApOb25jZTogNWI5MjcyZGQ1MzM3MDZiNGNjYzQ4OTZlMjZjM2FhNTgKSXNzdWVkIEF0OiAyMDI2LTEyLTEyVDE0OjEyOjE4LjU5MloKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTEyVDE0OjE3OjE4LjU5Mlo="
+}

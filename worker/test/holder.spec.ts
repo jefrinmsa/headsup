@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
 import { handle } from '../src/app';
-import { USDC } from '../src/jupiter';
+import { SKR, USDC } from '../src/jupiter';
 import wifInfo from './fixtures/wif_info.json';
 
 const MINT = 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm';
@@ -31,9 +31,10 @@ function setup(dex = 'pumpswap') {
 			{ attributes: { kind: 'remove', tx_hash: SIGNATURE, block_timestamp: new Date(NOW - 90_000_000).toISOString(), volume_in_usd: '20' } },
 		] });
 		if (url.pathname.endsWith('/order')) {
-			expect(url.searchParams.get('outputMint')).toBe(USDC);
+			const out = url.searchParams.get('outputMint');
+			expect([USDC, SKR]).toContain(out);
 			expect(url.searchParams.get('taker')).toBe(WALLET);
-			return Response.json({ inputMint: MINT, outputMint: USDC, taker: WALLET, inAmount: '1234', outAmount: '20000',
+			return Response.json({ inputMint: MINT, outputMint: out, taker: WALLET, inAmount: '1234', outAmount: '20000',
 				otherAmountThreshold: '19900', priceImpact: -0.2, transaction: 'AQID', requestId: 'quoted-order' });
 		}
 		if (url.pathname.endsWith('/execute')) {
@@ -74,6 +75,37 @@ describe('Prototype 6 Worker routes', () => {
 		const s = await request('/v1/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ signedTransaction: 'BAUG', requestId: 'quoted-order', lastValidBlockHeight: '' }) });
 		expect(await s.json()).toEqual({ signature: SIGNATURE, received: '20000' });
+	});
+	it('quotes an Exit into SKR with the SKR mint pinned by the Worker', async () => {
+		const { request, fetch } = setup();
+		const r = await request(`/v1/quote/exit?mint=${MINT}&taker=${WALLET}&amount=1234&output=skr`);
+		expect(r.status).toBe(200);
+		expect(await r.json()).toMatchObject({ outputMint: SKR, output: 'skr', outAmount: '20000' });
+		expect(new URL(fetch.mock.calls[0][0]).searchParams.get('outputMint')).toBe(SKR);
+		const usdc = await request(`/v1/quote/exit?mint=${MINT}&taker=${WALLET}&amount=1234&output=usdc`);
+		expect(await usdc.json()).toMatchObject({ outputMint: USDC, output: 'usdc' });
+	});
+	it('refuses unknown outputs, a raw output mint, duplicates, and selling SKR into SKR', async () => {
+		const { request, fetch } = setup();
+		for (const q of [
+			`mint=${MINT}&taker=${WALLET}&amount=1234&output=sol`,
+			`mint=${MINT}&taker=${WALLET}&amount=1234&output=${SKR}`,
+			`mint=${MINT}&taker=${WALLET}&amount=1234&output=skr&output=skr`,
+			`mint=${MINT}&taker=${WALLET}&amount=1234&outputMint=${SKR}`,
+			`mint=${SKR}&taker=${WALLET}&amount=1234&output=skr`,
+			`mint=${USDC}&taker=${WALLET}&amount=1234`,
+			`mint=${USDC}&taker=${WALLET}&amount=1234&output=skr`,
+		]) {
+			expect((await request(`/v1/quote/exit?${q}`)).status, q).toBe(400);
+		}
+		expect(fetch).not.toHaveBeenCalled();
+	});
+	it('rejects a Jupiter order whose output is not the pinned mint', async () => {
+		const fetch = vi.fn(async () => Response.json({ inputMint: MINT, outputMint: USDC, taker: WALLET, inAmount: '1234', outAmount: '1',
+			otherAmountThreshold: '1', transaction: 'AQID', requestId: 'x' }));
+		const r = await handle(new Request(`https://w/v1/quote/exit?mint=${MINT}&taker=${WALLET}&amount=1234&output=skr`),
+			{ ...env, CG_PRO_API_KEY: 'k' } as Env, { fetch, now: () => NOW });
+		expect(r.status).toBe(502);
 	});
 	it('rejects invalid amounts and extra execute fields before calling an upstream', async () => {
 		const { request, fetch } = setup();

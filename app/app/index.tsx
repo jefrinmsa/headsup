@@ -1,7 +1,7 @@
 // Home (P4): is Heads Up working, what did it see, what am I watching. Every problem comes with its fix.
 import { router, useFocusEffect } from 'expo-router'
 import React, { useCallback, useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Attribution } from '@/components/attribution'
 import { Icon } from '@/components/icon'
 import { AccessStep, AppsPicker, NotificationsStep, TestNotificationButton } from '@/components/setup-steps'
@@ -10,6 +10,9 @@ import { color, radius, space, type } from '@/constants/theme'
 import { activeSources, cardStatusLabel, sourceLabel, useListenerState } from '@/hooks/use-listener-state'
 import { getWatchlist, isOnboarded, type WatchEntry } from '@/lib/storage'
 import { explorerTxUrl } from '@/lib/watch'
+import { checkSummary, sinceWatched } from '@/lib/watch-alerts'
+import { previewHint } from '@/lib/preview-hint'
+import { HeadsUpListener, type NativeWatch } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
 import { timeAgo } from '@/utils/time'
 
@@ -17,6 +20,9 @@ export default function HomeScreen() {
   const state = useListenerState(10)
   const [ready, setReady] = useState(false)
   const [watchlist, setWatchlist] = useState<WatchEntry[]>([])
+  const [checks, setChecks] = useState<Record<string, NativeWatch>>({})
+  const [checking, setChecking] = useState(false)
+  const [checkNote, setCheckNote] = useState<string | null>(null)
 
   // Only when Home is actually on screen: a card opened from a notification on a cold start has Home
   // underneath it (anchor), and that must not jump to onboarding.
@@ -31,7 +37,15 @@ export default function HomeScreen() {
         })
         .catch(() => setReady(true))
       getWatchlist()
-        .then((l) => live && setWatchlist(l))
+        .then(async (l) => {
+          if (!live) return
+          setWatchlist(l)
+          if (Platform.OS !== 'android') return
+          // FR-A13: the background check follows the app's watch list (also picks up watches made before 1.2).
+          await HeadsUpListener.syncWatches(l)
+          const ws = await HeadsUpListener.getWatches()
+          if (live) setChecks(byMint(ws))
+        })
         .catch(() => undefined)
       state.refresh().catch(() => undefined)
       return () => {
@@ -41,9 +55,25 @@ export default function HomeScreen() {
     }, []),
   )
 
+  async function checkNow() {
+    if (checking) return
+    setChecking(true)
+    setCheckNote(null)
+    try {
+      const r = await HeadsUpListener.checkWatchesNow()
+      setChecks(byMint(r.watches))
+      setCheckNote(checkSummary(r.busy, r.checked, r.watches.length, r.alerts))
+    } catch {
+      setCheckNote("Couldn't check right now. Try again.")
+    } finally {
+      setChecking(false)
+    }
+  }
+
   if (!ready) return <Screen edges={['top']} scroll={false} />
 
   const s = state.status
+  const hint = s ? previewHint(s.hiddenPreviewApps, Platform.OS === 'android' ? Number(Platform.Version) : 0) : null
   const sources = activeSources(state.apps)
   const allGood = !!s && s.notificationsAllowed && s.listenerEnabled && sources.length > 0
 
@@ -93,9 +123,9 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {s?.hiddenPreviewApps.length ? (
-        <Callout tone="attention" icon="visibility" title="Message previews look hidden">
-          {`Check notification previews in ${s.hiddenPreviewApps.join(', ')}. Several recent alerts contained no message text, so Heads Up had nothing to read.`}
+      {hint ? (
+        <Callout tone="attention" icon="visibility" title={hint.title} testID="preview-hint">
+          {hint.body}
         </Callout>
       ) : null}
 
@@ -140,10 +170,8 @@ export default function HomeScreen() {
               testID="watch-row"
               title={w.symbol ? `$${w.symbol}` : ellipsify(w.mint, 6)}
               titleStyle={{ fontWeight: '700' }}
-              subtitle={`${w.name ? `${w.name} · ` : ''}Since ${new Date(w.at).toLocaleDateString(undefined, {
-                day: 'numeric',
-                month: 'short',
-              })}`}
+              subtitle={<WatchSubtitle entry={w} check={checks[w.mint]} />}
+              label={watchLabel(w, checks[w.mint])}
               leading={<TokenAvatar token={w.mint} symbol={w.symbol} />}
               onPress={() => router.push({ pathname: '/card/[token]', params: { token: w.mint } })}
               trailing={
@@ -161,6 +189,17 @@ export default function HomeScreen() {
             />
           ))
         )}
+        {watchlist.length > 0 && Platform.OS === 'android' ? (
+          <Row
+            testID="watch-check-now"
+            icon="refresh"
+            iconTone="accent"
+            title={checking ? 'Checking…' : 'Check now'}
+            subtitle={checkNote ?? 'Heads Up also checks about every hour, even when the app is closed.'}
+            onPress={checkNow}
+            hint="Looks up every watched token now and notifies you about big changes"
+          />
+        ) : null}
       </Group>
 
       <Attribution />
@@ -196,6 +235,48 @@ function ListeningHero({ count, names }: { count: number; names: string[] }) {
         <Icon name="lock" size={16} color="#C9CED6" />
         <Text style={[type.footnote, { color: '#C9CED6', flex: 1 }]}>Message text never leaves this phone.</Text>
       </View>
+    </View>
+  )
+}
+
+function byMint(ws: NativeWatch[]): Record<string, NativeWatch> {
+  return Object.fromEntries(ws.map((w) => [w.mint, w]))
+}
+
+function since(at: number): string {
+  return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+function checkedText(check: NativeWatch | undefined): string {
+  if (!check?.checkedAt) return 'First check within the hour'
+  const facts = check.dataAt ? ` · facts from ${timeAgo(check.dataAt).toLowerCase()}` : ''
+  return `Checked ${timeAgo(check.checkedAt).toLowerCase()}${facts}`
+}
+
+function watchLabel(w: WatchEntry, check: NativeWatch | undefined): string {
+  const head = check?.changes[0] ?? (check ? sinceWatched(check) : null) ?? `Watching since ${since(w.at)}`
+  return [w.symbol ? `$${w.symbol}` : ellipsify(w.mint, 6), head, checkedText(check)].join('. ')
+}
+
+/** FR-A13 "Since you watched": the first change that holds (amber, as on the card), else how it moved. */
+function WatchSubtitle({ entry, check }: { entry: WatchEntry; check: NativeWatch | undefined }) {
+  const change = check?.changes[0]
+  const more = check && check.changes.length > 1 ? ` (+${check.changes.length - 1} more)` : ''
+  const moved = check ? sinceWatched(check) : null
+  return (
+    <View style={{ gap: 2 }}>
+      {change ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+          <Icon name="warning" size={16} color={color.attention} />
+          <Text style={[type.footnote, { color: color.attention, fontWeight: '600', flex: 1 }]} testID="watch-change">
+            {change}
+            {more}
+          </Text>
+        </View>
+      ) : (
+        <Text style={type.footnote}>{moved ?? `${entry.name ? `${entry.name} · ` : ''}Since ${since(entry.at)}`}</Text>
+      )}
+      <Text style={[type.footnote, { color: color.ink3 }]}>{checkedText(check)}</Text>
     </View>
   )
 }

@@ -13,6 +13,29 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONException
+
+private fun factsMap(f: WatchFacts?): Map<String, Any?>? = f?.let {
+  mapOf(
+    "liquidityUsd" to it.liquidityUsd,
+    "priceUsd" to it.priceUsd,
+    "mintAuthority" to it.mintAuthority,
+    "freezeAuthority" to it.freezeAuthority,
+    "top10Pct" to it.top10Pct,
+  )
+}
+
+private fun watchMap(w: MentionStore.Watch): Map<String, Any?> = mapOf(
+  "mint" to w.mint,
+  "symbol" to w.symbol,
+  "watchedAt" to w.watchedAt.toDouble(),
+  "base" to factsMap(w.base),
+  "last" to factsMap(w.last),
+  "checkedAt" to w.checkedAt?.toDouble(),
+  "dataAt" to w.dataAt?.toDouble(),
+  "changes" to (if (w.base != null && w.last != null) WatchRules.changes(w.base, w.last).map { it.line } else emptyList()),
+)
 
 /** JS API for the listener (TRD §4.1). Never exposes notification text: there is none to expose. */
 class HeadsUpListenerModule : Module() {
@@ -144,10 +167,69 @@ class HeadsUpListenerModule : Module() {
       TestNotifier.post(context)
     }
 
+    /**
+     * FR-A13: the user watched [mint]. [baseJson] is the card's `facts` at that moment (the comparison
+     * baseline); null keeps an existing baseline or takes the first check's facts. Starts the hourly check.
+     */
+    AsyncFunction("setWatch") { mint: String, symbol: String?, watchedAt: Double, baseJson: String? ->
+      if (!TokenRule.isMint(mint)) return@AsyncFunction
+      val ctx = context
+      MentionStore.get(ctx).upsertWatch(mint, symbol?.let { CardParser.clean(it, 16) }, watchedAt.toLong(), WatchFacts.fromJson(baseJson))
+      WatchChecker.reschedule(ctx)
+    }
+
+    AsyncFunction("removeWatch") { mint: String ->
+      val ctx = context
+      MentionStore.get(ctx).removeWatch(mint)
+      WatchChecker.reschedule(ctx)
+    }
+
+    /**
+     * Makes the native watches match the app's watch list (JSON array of {mint, symbol, at}): adds the
+     * missing ones without a baseline, removes the rest. The app calls it on start.
+     */
+    AsyncFunction("syncWatches") { json: String ->
+      val ctx = context
+      val store = MentionStore.get(ctx)
+      val arr = try { JSONArray(json) } catch (_: JSONException) { return@AsyncFunction }
+      val have = store.watches().map { it.mint }.toSet()
+      val keep = mutableSetOf<String>()
+      for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        val mint = o.optString("mint")
+        if (!TokenRule.isMint(mint)) continue
+        keep += mint
+        if (mint !in have) {
+          val symbol = if (o.isNull("symbol")) null else o.optString("symbol").let { CardParser.clean(it, 16) }.ifEmpty { null }
+          store.upsertWatch(mint, symbol, o.optLong("at", System.currentTimeMillis()), null)
+        }
+      }
+      store.retainWatches(keep)
+      WatchChecker.reschedule(ctx)
+    }
+
+    /** Watches with the facts then and now, and the changes that hold (the same lines an alert uses). */
+    AsyncFunction("getWatches") {
+      MentionStore.get(context).watches().map { watchMap(it) }
+    }
+
+    /** "Check now": checks every watch, posts alerts for new changes, returns the updated watches. */
+    AsyncFunction("checkWatchesNow") Coroutine { ->
+      val ctx = context
+      val outcome = withContext(Dispatchers.IO) { WatchChecker.checkAll(ctx, force = true) }
+      mapOf(
+        "busy" to (outcome == null),
+        "checked" to (outcome?.checked ?: 0),
+        "alerts" to (outcome?.alerts ?: 0),
+        "watches" to MentionStore.get(ctx).watches().map { watchMap(it) },
+      )
+    }
+
     AsyncFunction("clearData") {
       MentionStore.get(context).clear()
       Prefs.clear(context)
       MentionBus.service?.resetDedupe()
+      WatchChecker.cancel(context)
     }
   }
 }

@@ -16,17 +16,19 @@ Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 | 8 | "Data by CoinGecko API" credit on every screen showing data | Attribution component + card subtext | ✓ |
 | 9 | Demo video ≤ 3 minutes | [1:28 emulator demo](https://youtu.be/9r1cOYN7QJc) | ✓ |
 | 10 | Submitted on Superteam Earn before the deadline | Links: repo, release, video | ☐ |
-| 11 | (Encouraged) Build in public on X, tagging `@solanamobile`, `@coingecko_api`, `@superteam` | 2–3 progress posts | ☐ |
+| 11 | (Bonus) Ready to submit to the dApp Store | [dapp-store/](../dapp-store/README.md): listing, media, privacy and terms links, `check.mjs` | ✓ |
+| 12 | (Bonus) Seeker-specific feature | Seeker Genesis Token check (SIWS + server-side `@solana-mobile/skr-genesis-token`): higher Watch allowance per phone, ADR-011. Exit into SKR and `.skr` names, ADR-012 | ✓ |
+| 13 | (Encouraged) Build in public on X, tagging `@solanamobile`, `@coingecko_api`, `@superteam` | 2–3 progress posts | ☐ |
 
 ## 2. Judge path (copy into the README and the submission form)
 
 1. Install `heads-up-1.1.0.apk` from GitHub Releases on an Android 14/15 emulator with a PIN lock screen and Fake Wallet or Mock MWA installed.
 2. Open Heads Up and set it up:
    1. Allow notifications.
-   2. Open notification access settings. If Android says the setting is restricted, go to Settings → Apps → Heads Up → ⋮ → **Allow restricted settings**, then turn access on.
+   2. Open notification access settings. If Android says the setting is restricted, tap **"Android says … Restricted setting?"** in the app and follow its three steps (App info → ⋮ → **Allow restricted settings** → your PIN), then turn access on.
    3. Keep the default apps.
-   4. Connect the wallet (devnet).
-3. Tap **Send test notification**. The Heads Up card appears about 3 seconds later, with no tap needed.
+   4. Connect the wallet (optional now; Watch asks anyway).
+3. Tap **Send test notification**. The Heads Up card appears about a second later, with no tap needed.
 4. Tap **Watch** on the card and approve in the wallet. The devnet memo signature and explorer link appear.
 5. Open **Activity**. The log shows the token lookup and separate wallet and RPC requests for Watch. Chat text stays on the device.
 
@@ -48,6 +50,7 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
 - **Name:** Heads Up
 - **One-liner:** The second notification that saves you from the first. Passive, on-device detection of token shills in chat notifications, with CoinGecko fact cards and Mobile Wallet Adapter actions.
 - **Track:** Seeker Mobile Apps
+- **Team on X:** _your X handle (the form asks for it)_
 - **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0) · [demo video](https://youtu.be/9r1cOYN7QJc)
 - **CoinGecko usage:**
   - Token info: authorities, honeypot flag, holders, GT score.
