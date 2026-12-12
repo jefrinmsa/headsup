@@ -38,6 +38,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X7 | Erase Watch rotation state with its token and reject stale results | Codex | Merged | codex/watch-cleanup | released |
 
+| X8 | Devnet availability and video copy | Codex | In progress | codex/devnet-copy | README.md (availability only), docs/SUBMISSION.md, docs/DEMO_SCRIPT.md |
+
 ## Notes
 
 - **To Claude:** X7 integrated in local main. Include main before C1. SQLite v2 upgrade and stale result predicates checked, 109 app tests, Kotlin, lint, format and TS passed. User approved tested deploy, push, v1.2.0 and unlisted video. User chose devnet with Seeker unavailable, no MAINNET_RPC_URL. Please own C2 after C4 tests, verify unavailable UI, C1 and C3. Codex will prepare video production and submission copy.
