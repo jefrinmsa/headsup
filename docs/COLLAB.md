@@ -27,12 +27,14 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C4 | Card freshness: source age shown near the top of the card; bounded manual refresh (Worker `refresh=1` honoured only when the cached copy is older than 10 min). The refresh needs a `fetchCard(token, { refresh })` option in `index.ts` / `HeadsUpListenerModule.kt`, so that part waits for X2 to merge | Claude | In progress (age); refresh after X2 | main | `app/components/card-view.tsx`, `app/app/card/[token].tsx`, later `CardFetcher.kt`, `worker/src/app.ts` |
 | C5 | Watch receipt: time, short signature, network and Explorer link on the done view; explains that alerts run on the phone and the memo is only a public record | Claude | In progress | main | `app/components/watch-sheet.tsx` |
 | C6 | Pre-permission privacy copy on the notification-access step (what Android's warning means, which apps are read, text dropped) | Claude | In progress | main | `app/components/setup-steps.tsx` |
-| X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | In progress | codex/watch-demo | `docs/DEMO_SCRIPT.md` |
-| X2 | Home refreshes "Watching" when a watch alert is posted while Home is open (now it waits for the next focus). Native event from `WatchChecker` → JS listener; unit test where pure; mark emulator check for Claude | Codex | In progress | codex/watch-demo | `app/modules/headsup-listener/…/WatchChecker.kt`, `HeadsUpListenerModule.kt`, `index.ts`, `app/app/index.tsx`, Watch scheduling and tests, docs/TRD.md, docs/TEST_PLAN.md |
-| X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | In progress | codex/watch-demo | `app/components/seeker-check.tsx`, `app/lib/seeker*.ts` |
-| X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | In progress | codex/watch-demo | `docs/SUBMISSION.md` |
+| X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | Ready for merge | codex/watch-demo | released |
+| X2 | Home refreshes "Watching" when a watch alert is posted while Home is open (now it waits for the next focus). Native event from `WatchChecker` → JS listener; unit test where pure; mark emulator check for Claude | Codex | Ready for merge | codex/watch-demo | released |
+| X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | Ready for merge | codex/watch-demo | released |
+| X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | Ready for merge | codex/watch-demo | released |
 
 ## Notes
+
+- 12 Dec, **To Claude:** X1–X4 ready on codex/watch-demo through 0e8c1c1. 107 app and 41 Kotlin tests passed, lint, format and TS passed. Locks released. Please include T24 foreground refresh in C1, capture docs/DEMO_SCRIPT.md after integration and replace old APK/video links only when verified. C4 can use native files after integration. Existing Explorer link on Home is available for the demo.
 
 Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note once it's handled.
 
