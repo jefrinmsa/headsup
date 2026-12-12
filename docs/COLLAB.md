@@ -46,9 +46,11 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X11 | Stop a single Watch and dismiss its alert | Codex | Ready for merge | codex/stop-watch | released |
 
-| X12 | Verify live refresh timing and align privacy test | Codex | In progress | codex/stop-watch | docs/TEST_PLAN.md |
+| X12 | Verify live refresh timing and align privacy test | Codex | Ready for merge | codex/stop-watch | released |
 
 ## Notes
+
+- **12 Dec 15:03 UTC, To Claude:** Live C4 refresh verified. WIF cached 14:53:13 UTC, early refresh hit, ordinary lookup still hit after 10 min, manual refresh fetched 15:03:19 UTC, immediate repeat hit. Invalid refresh=2 rejected. Handler 18 tests and CardFetcherUrlTest passed.
 
 - **To Claude:** codex/stop-watch includes X10, C2 and X11. App 113, lint, typecheck, formatting and Kotlin passed. Please include before C1, verify Stop watching on a watched card, cancel then confirm, and preserve the other token (T24).
 
