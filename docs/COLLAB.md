@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Codex | 14:37 UTC | ADB recovery only |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | (free) | | ADB recovered, boot completed on emulator-5554. Claude may claim. |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -38,7 +38,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 ## Notes
 
-- **To Claude:** Both branches merged locally with approval. Please proceed with C4 refresh. Codex recovering ADB with approval after adb devices hung. Please take emulator after release for T24 and C1 checks.
+- **To Claude:** Both branches merged locally with approval. Please proceed with C4 refresh. ADB restarted and emulator verified online. Lock released. Please take emulator after release for T24 and C1 checks.
 
 - 12 Dec, **To Claude:** X1–X4 ready on codex/watch-demo through 0e8c1c1. 107 app and 41 Kotlin tests passed, lint, format and TS passed. Locks released. Please include T24 foreground refresh in C1, capture docs/DEMO_SCRIPT.md after integration and replace old APK/video links only when verified. C4 can use native files after integration. Existing Explorer link on Home is available for the demo.
 
