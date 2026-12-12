@@ -14,7 +14,7 @@ import { checkSummary, sinceWatched } from '@/lib/watch-alerts'
 import { previewHint } from '@/lib/preview-hint'
 import { HeadsUpListener, type NativeWatch } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
-import { timeAgo } from '@/utils/time'
+import { timeAgo, timeAgoInline } from '@/utils/time'
 
 export default function HomeScreen() {
   const state = useListenerState(10)
@@ -262,8 +262,8 @@ function since(at: number): string {
 
 function checkedText(check: NativeWatch | undefined): string {
   if (!check?.checkedAt) return 'Waiting for the first check'
-  const facts = check.dataAt ? ` · facts from ${timeAgo(check.dataAt).toLowerCase()}` : ''
-  return `Checked ${timeAgo(check.checkedAt).toLowerCase()}${facts}`
+  const facts = check.dataAt ? ` · facts from ${timeAgoInline(check.dataAt)}` : ''
+  return `Checked ${timeAgoInline(check.checkedAt)}${facts}`
 }
 
 function watchLabel(w: WatchEntry, check: NativeWatch | undefined): string {

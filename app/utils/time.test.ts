@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateTime, factsAge, timeAgo } from '@/utils/time'
+import { dateTime, factsAge, timeAgo, timeAgoInline } from '@/utils/time'
 
 const now = Date.UTC(2026, 11, 12, 12, 0, 0)
 
@@ -18,6 +18,18 @@ describe('timeAgo', () => {
 
   it('falls back to a date after a week', () => {
     expect(timeAgo(now - 10 * 86_400_000, now)).not.toMatch(/ago/)
+  })
+})
+
+describe('timeAgoInline', () => {
+  const now = Date.parse('2026-12-12T15:00:00Z')
+  it('lowercases words for the middle of a sentence but keeps dates as they are', () => {
+    expect(timeAgoInline(now - 10_000, now)).toBe('just now')
+    expect(timeAgoInline(now - 30 * 3_600_000, now)).toBe('yesterday')
+    expect(timeAgoInline(now - 4 * 60_000, now)).toBe('4 min ago')
+    const date = timeAgoInline(now - 10 * 86_400_000, now)
+    expect(date).toBe(timeAgo(now - 10 * 86_400_000, now))
+    expect(date).toMatch(/[A-Z]/)
   })
 })
 

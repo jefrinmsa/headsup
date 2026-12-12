@@ -7,7 +7,7 @@ import { color, radius, space, type } from '@/constants/theme'
 import { priceText } from '@/lib/facts'
 import { pct, usd } from '@/lib/format'
 import { requestWorker } from '@/lib/prototype-six-api'
-import { timeAgo } from '@/utils/time'
+import { timeAgoInline } from '@/utils/time'
 
 type Details = {
   pools: { address: string; name: string | null; dex: string | null; liquidity_usd: number | null }[]
@@ -132,7 +132,7 @@ export function TokenDetails({ mint }: { mint: string }) {
       </Group>
 
       <View style={{ alignItems: 'center' }}>
-        <Text style={type.footnote}>Fetched {timeAgo(Date.parse(data.fetched_at))}</Text>
+        <Text style={type.footnote}>Fetched {timeAgoInline(Date.parse(data.fetched_at))}</Text>
         <Attribution />
       </View>
     </View>
