@@ -132,14 +132,15 @@ class HeadsUpListenerModule : Module() {
 
     /**
      * Card screen fetch (FR-A4), through the same client and network log as the listener.
-     * Invalid tokens are refused here, before any request is made (T18).
+     * Invalid tokens are refused here, before any request is made (T18). [refresh] is the card screen's
+     * bounded Refresh (C4): the Worker honours it only for a cached card at least 10 min old.
      */
-    AsyncFunction("fetchCard") Coroutine { token: String ->
+    AsyncFunction("fetchCard") Coroutine { token: String, refresh: Boolean? ->
       val ctx = context
       if (!TokenRule.isValid(token)) {
         mapOf("status" to 400, "body" to null)
       } else {
-        val resp = withContext(Dispatchers.IO) { CardPipeline.fetch(ctx, token) }
+        val resp = withContext(Dispatchers.IO) { CardPipeline.fetch(ctx, token, refresh == true) }
         mapOf("status" to resp.status, "body" to resp.body)
       }
     }
