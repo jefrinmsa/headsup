@@ -45,15 +45,15 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 | Card notification | Card screen | Candidates for a `$TICKER` |
 |---|---|---|
-| <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification for $POPCAT above the chat message that mentioned it"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card for $JUP: liquidity, pool age, 24 h change, and the top-10 holder share of 65% marked in amber under Stands out"> | <img src="docs/screenshots/candidates.png" width="240" alt="2 tokens called $BONK, each with liquidity and pool age; Heads Up never picks for you"> |
+| <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification for $POPCAT above the chat message that mentioned it"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card for $JUP: how old the facts are and when Refresh is available, then liquidity, pool age, 24 h change, and the top-10 holder share of 65% marked in amber under Stands out"> | <img src="docs/screenshots/candidates.png" width="240" alt="2 tokens called $BONK, each with liquidity and pool age; Heads Up never picks for you"> |
 
 | Details | Watch: explained before you sign | Watch: signed on devnet |
 |---|---|---|
-| <img src="docs/screenshots/details.png" width="240" alt="Details: price over the last 24 hours as hourly bars, and the top pools by liquidity"> | <img src="docs/screenshots/watch-sheet.png" width="240" alt="Watch sheet: the exact memo, your wallet signs, Heads Up pays the devnet fee, nothing else is signed and no funds move"> | <img src="docs/screenshots/watch-confirmed.png" width="240" alt="Watching. Devnet confirmed the note, with a link to Solana Explorer"> |
+| <img src="docs/screenshots/details.png" width="240" alt="Details: price over the last 24 hours as hourly bars, and the top pools by liquidity"> | <img src="docs/screenshots/watch-sheet.png" width="240" alt="Watch sheet: the exact memo, your wallet signs, Heads Up pays the devnet fee, nothing else is signed and no funds move"> | <img src="docs/screenshots/watch-confirmed.png" width="240" alt="Watching. Devnet confirmed the note. A receipt shows when you watched, the devnet note and its status, and explains that alerts come from this phone"> |
 
 | Home | Onboarding | Activity: what was sent |
 |---|---|---|
-| <img src="docs/screenshots/home.png" width="240" alt="Home: listening status, a test button, recent tokens and the Watching list"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding: what Heads Up does, the privacy promise and setup progress, 3 of 3 done"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity: tokens seen, never the message, and every network request the app made"> |
+| <img src="docs/screenshots/home.png" width="240" alt="Home: listening status, a test button, recent tokens, and the Watching list with what changed since you watched and Check now"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding: what Heads Up does, the privacy promise and setup progress, 3 of 3 done"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity: tokens seen, never the message, and every network request the app made"> |
 
 ---
 
