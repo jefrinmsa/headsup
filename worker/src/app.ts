@@ -148,6 +148,9 @@ async function handleSeeker(req: Request, url: URL, env: Env, deps: Deps): Promi
 	if (url.pathname === '/v1/seeker/challenge') {
 		const b = await readJson(req, []);
 		if (!b) return json({ error: 'invalid_body' }, 400);
+		// Without a mainnet RPC the check can't finish, so don't ask the wallet for a pointless signature.
+		const lookup = deps.sgtLookup !== undefined ? deps.sgtLookup : rpcLookup(env);
+		if (!lookup) return json({ error: 'seeker_check_unavailable', message: 'The Seeker check is not available right now' }, 503);
 		try {
 			return json(await issueChallenge(env, deps.now()));
 		} catch {

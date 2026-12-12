@@ -78,7 +78,7 @@ async function signIn(payload: SiwsPayload, addressInMessage: string, who: KeyPa
 describe('/v1/seeker (ADR-011)', () => {
 	it('issues a pinned, single-use payload', async () => {
 		const e = await testEnv();
-		const { d } = deps(null);
+		const { d } = deps(async () => []);
 		const p = await challenge(d, e);
 		expect(p).toMatchObject({ domain: SIWS_DOMAIN, uri: `https://${SIWS_DOMAIN}`, version: '1', chainId: 'solana:mainnet' });
 		expect(p.nonce).toMatch(/^[0-9a-f]{32}$/);
@@ -181,9 +181,13 @@ describe('/v1/seeker (ADR-011)', () => {
 		const res = await post('/v1/seeker/verify', { address: wallet.address, nonce: p.nonce, ...(await signIn(p, wallet.address, wallet)) }, down, e);
 		expect(res.status).toBe(503);
 		expect(await res.json()).toMatchObject({ error: 'seeker_check_unavailable' });
-		// No MAINNET_RPC_URL secret: no lookup at all.
+		// No MAINNET_RPC_URL secret: no lookup at all. The challenge is refused, so the wallet is never asked to sign.
 		const none = deps(null).d;
-		const p2 = await challenge(none, e);
+		const refused = await post('/v1/seeker/challenge', {}, none, e);
+		expect(refused.status).toBe(503);
+		expect(await refused.json()).toMatchObject({ error: 'seeker_check_unavailable' });
+		// A challenge issued while a provider was configured still can't be verified once it is gone.
+		const p2 = await challenge(down, e);
 		const res2 = await post('/v1/seeker/verify', { address: wallet.address, nonce: p2.nonce, ...(await signIn(p2, wallet.address, wallet)) }, none, e);
 		expect(res2.status).toBe(503);
 	});
