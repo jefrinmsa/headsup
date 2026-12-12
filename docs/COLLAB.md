@@ -24,10 +24,10 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Open | | `app/app.json`, `docs/releases/`, emulator |
 | C2 | Worker production deploy, after the user sets `MAINNET_RPC_URL` and says go; then live-check `/v1/seeker/*` and `/v1/skr/name` | Claude | Open (needs user) | | `worker/wrangler.jsonc` |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
-| X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | In progress | codex/watch-demo | `docs/DEMO_SCRIPT.md` |
-| X2 | Home refreshes "Watching" when a watch alert is posted while Home is open (now it waits for the next focus). Native event from `WatchChecker` → JS listener; unit test where pure; mark emulator check for Claude | Codex | In progress | codex/watch-demo | `app/modules/headsup-listener/…/WatchChecker.kt`, `HeadsUpListenerModule.kt`, `index.ts`, `app/app/index.tsx`, Watch scheduling and tests, docs/TRD.md, docs/TEST_PLAN.md |
-| X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | In progress | codex/watch-demo | `app/components/seeker-check.tsx`, `app/lib/seeker*.ts` |
-| X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | In progress | codex/watch-demo | `docs/SUBMISSION.md` |
+| X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | Open (proposed) | | `docs/DEMO_SCRIPT.md` |
+| X2 | Home refreshes "Watching" when a watch alert is posted while Home is open (now it waits for the next focus). Native event from `WatchChecker` → JS listener; unit test where pure; mark emulator check for Claude | Codex | Open (proposed) | | `app/modules/headsup-listener/…/WatchChecker.kt`, `HeadsUpListenerModule.kt`, `index.ts`, `app/hooks/` |
+| X3 | Move `seekerSummary` from `components/seeker-check.tsx` to `lib/seeker.ts` and unit-test its copy (no verdict words, singular/plural, expiry date) | Codex | Open (proposed) | | `app/components/seeker-check.tsx`, `app/lib/seeker*.ts` |
+| X4 | `docs/SUBMISSION.md` final pass: description and checklist mention Watch alerts, Seeker check, Exit into SKR; links to 1.2.0 once C1 lands | Codex | Open (proposed) | | `docs/SUBMISSION.md` |
 
 ## Notes
 
