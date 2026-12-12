@@ -27,10 +27,14 @@ snap() {
 has() { snap && grep -q -- "$1" "$SNAP"; }
 tap() {
   snap || return 1
-  local c
+  local c sel=$1
   c=$(grep -- "$1" "$SNAP" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p')
   [ -z "$c" ] && return 1
   set -- $c
+  # Onboarding has a sticky footer; a target under it is listed in the dump but hidden, so treat it as off screen.
+  local ft
+  ft=$(grep -- 'resource-id="onboarding-done"' "$SNAP" | head -1 | sed -n 's/.*bounds="\[[0-9]*,\([0-9]*\)\].*/\1/p')
+  if [ -n "$ft" ] && [[ "$sel" != *onboarding-done* ]] && [ $((($2 + $4) / 2)) -ge $((ft - 30)) ]; then return 1; fi
   $A shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
 }
 T0=$(date +%s%3N)
@@ -74,8 +78,8 @@ waitfor 'text="Install"' 20 && tap 'text="Install"'
 for _ in $(seq 1 20); do has 'text="Open"' && break; if has 'App scan recommended'; then break; fi; sleep 1; done
 if has 'App scan recommended'; then
   echo "Play Protect: App scan recommended → Install without scanning" | tee -a "$L"
-  tap 'text="More details"'; sleep 1.5
-  snap
+  tap 'text="More details"'
+  waitfor 'Install without scanning' 15 || exit 1
   b=$(grep -- 'Install without scanning' "$SNAP" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p')
   set -- $b
   $A shell input tap $((($1 + $3) / 2)) $(($4 - 28))
@@ -99,11 +103,13 @@ ftap 'text="Allow notifications"' || exit 1
 waitfor 'text="Allow"' 20 && tap 'text="Allow"' || exit 1
 waitfor 'Notifications allowed' 20 || exit 1
 t "notifications allowed"
+# Onboarding scrolls the next step into view by itself; let that finish so the tap uses current bounds.
+sleep 1
 ftap 'text="Turn on notification access"'; waitfor 'text="Allow notification access"' 10
 tap 'text="Allow notification access"'
 # Either Android's restricted-setting dialog or the access prompt follows; it can take a few seconds.
-for _ in $(seq 1 16); do if has 'App was denied access' || has 'Read your notifications'; then break; fi; sleep 0.5; done
-if has 'App was denied access'; then
+for _ in $(seq 1 16); do if has 'text="App was denied access"' || has 'Read your notifications'; then break; fi; sleep 0.5; done
+if has 'text="App was denied access"'; then
   t "Android: App was denied access"
   tap 'text="OK"'; sleep 1; $A shell input keyevent BACK
   waitfor 'Notification access is off' 10
@@ -118,7 +124,7 @@ if has 'App was denied access'; then
   # Back lands on the expanded guide; its own "Turn on notification access" button is on screen there.
   # It can sit just below the screen edge (the dump still lists it, clipped), so scroll before tapping.
   $A shell input keyevent BACK; waitfor 'open-access-after-guide' 10
-  down; tap 'resource-id="open-access-after-guide"'; waitfor 'text="Allow notification access"' 10
+  ftap 'resource-id="open-access-after-guide"'; waitfor 'text="Allow notification access"' 10
   tap 'text="Allow notification access"'
 fi
 waitfor 'Read your notifications' 10; tap 'text="Allow"'; sleep 1; $A shell input keyevent BACK
