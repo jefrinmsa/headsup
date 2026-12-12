@@ -2,7 +2,7 @@
   "expo": {
     "name": "Heads Up",
     "slug": "heads-up",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "headsup",
@@ -19,7 +19,7 @@
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2,
+      "versionCode": 3,
       "package": "com.headsup.seeker"
     },
     "web": {
