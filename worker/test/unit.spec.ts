@@ -29,8 +29,9 @@ describe('validate', () => {
 	});
 
 	it('parses /v1/card queries (T13)', () => {
-		expect(parseCardQuery(new URLSearchParams({ token: WIF }))).toEqual({ ok: true, kind: 'mint', token: WIF, wallet: null });
-		expect(parseCardQuery(new URLSearchParams({ token: '$wif' }))).toEqual({ ok: true, kind: 'ticker', token: '$WIF', wallet: null });
+		expect(parseCardQuery(new URLSearchParams({ token: WIF }))).toEqual({ ok: true, kind: 'mint', token: WIF, wallet: null, refresh: false });
+		expect(parseCardQuery(new URLSearchParams({ token: '$wif' }))).toEqual({ ok: true, kind: 'ticker', token: '$WIF', wallet: null, refresh: false });
+		expect(parseCardQuery(new URLSearchParams({ token: WIF, refresh: '1' }))).toEqual({ ok: true, kind: 'mint', token: WIF, wallet: null, refresh: true });
 		expect(parseCardQuery(new URLSearchParams({ token: WIF, text: 'hi' }))).toEqual({ ok: false, error: 'unknown_param' });
 		expect(parseCardQuery(new URLSearchParams('token=' + WIF + '&token=' + WIF))).toEqual({ ok: false, error: 'unknown_param' });
 		expect(parseCardQuery(new URLSearchParams({ token: '$1' }))).toEqual({ ok: false, error: 'invalid_token' });
