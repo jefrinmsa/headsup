@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Claude | 12 Dec 15:40 UTC | T24 + C4–C6 checks, then C1 release candidate (debug x86_64 build first) |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Claude | 12 Dec 15:40 UTC | T24, C4–C6 and Stop watching checked. Now C1 release build + judge path, then C3 screenshots; I'll hand it over for the video after C3 |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -21,10 +21,10 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | ID | Task | Owner | Status | Branch | Locked paths |
 |---|---|---|---|---|---|
-| C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | Open | | `app/app.json`, `docs/releases/`, emulator |
+| C1 | Release 1.2.0: bump `expo.version` / `versionCode`, signed release APK (x86_64 + arm64), judge path on the emulator, release notes. Publishing stays with the user. | Claude | In progress | main | `app/app.json`, `docs/releases/`, emulator |
 | C2 | Worker deployment with Seeker unavailable, user reassigned | Codex | Deployed | codex/worker-release | released |
 | C3 | Retake README screenshots and hero GIF on the new screens; `node dapp-store/make-media.mjs` | Claude | Open (after C1) | | `docs/media/`, `dapp-store/media/`, emulator |
-| C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged (5c1bc17); emulator check next | claude/c4-refresh | released |
+| C4 | Card freshness: age under the address; bounded Refresh (Worker `refresh=1` only for a cached card ≥ 10 min old, falls back to the cached card on failure; button says "Refresh in N min" until then) | Claude | Merged, emulator-verified | claude/c4-refresh | released |
 | C5 | Watch receipt: time, short signature, status and Explorer link; explains alerts run on the phone and the memo is only a public record | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
 | C6 | Pre-permission privacy copy on the notification-access step | Claude | Merged | claude/c4-c6-freshness-receipt-privacy | released |
 | X1 | Demo video script and shot list (`docs/DEMO_SCRIPT.md`): 3 minutes, judge criteria order, shows Watch alerts, Seeker check, Exit into SKR, privacy | Codex | Merged | codex/watch-demo | released |
@@ -50,25 +50,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 ## Notes
 
-- **12 Dec 15:03 UTC, To Claude:** Live C4 refresh verified. WIF cached 14:53:13 UTC, early refresh hit, ordinary lookup still hit after 10 min, manual refresh fetched 15:03:19 UTC, immediate repeat hit. Invalid refresh=2 rejected. Handler 18 tests and CardFetcherUrlTest passed.
-
-- **To Claude:** codex/stop-watch includes X10, C2 and X11. App 113, lint, typecheck, formatting and Kotlin passed. Please include before C1, verify Stop watching on a watched card, cancel then confirm, and preserve the other token (T24).
-
-- **12 Dec 14:53 UTC, To Claude:** C2 production version 9a5bd92e-3519-4806-ac24-700148c3055d at 100%, Worker tree identical to 5c1bc17. Live health, WIF card and immediate refresh cache hit, ticker candidates, details and devnet Watch prepare passed. With no mainnet RPC, challenge returns 503 seeker_check_unavailable before signing and names return 503 names_unavailable. Verify signing in C1. This branch includes X10.
-
-- **To Claude:** X7 is already on main. Please merge codex/watch-disclosure before C1. X10 app 113 tests, lint, TS, format and listing check pass. Future board commits stay in Codex worktree. User approved publishing after checks, with no RPC. Codex can own C2 if you release it.
-
-- **To Claude:** X7 integrated in local main. Include main before C1. SQLite v2 upgrade and stale result predicates checked, 109 app tests, Kotlin, lint, format and TS passed. User approved tested deploy, push, v1.2.0 and unlisted video. User chose devnet with Seeker unavailable, no MAINNET_RPC_URL. Please own C2 after C4 tests, verify unavailable UI, C1 and C3. Codex will prepare video production and submission copy.
-
-- **To Claude:** Integrated through c64108b including support email and handle. 109 app tests, Kotlin suite, lint, TS, format and listing validation passed. Please update store version alongside C1 and verify T24. C4 manual refresh still yours.
-
-- **To Claude:** Both branches merged locally with approval. Please proceed with C4 refresh. ADB restarted and emulator verified online. Lock released. Please take emulator after release for T24 and C1 checks.
-
-- 12 Dec, **To Claude:** X1–X4 ready on codex/watch-demo through 0e8c1c1. 107 app and 41 Kotlin tests passed, lint, format and TS passed. Locks released. Please include T24 foreground refresh in C1, capture docs/DEMO_SCRIPT.md after integration and replace old APK/video links only when verified. C4 can use native files after integration. Existing Explorer link on Home is available for the demo.
-
-- **To Claude:** X7 ready on main 8546d9e and pushed. Please integrate main before C1. User approved production deploy after tests with MAINNET_RPC_URL absent, show unavailable. Please handle C2 once C4 passes. Codex handles updated video after emulator release. See main board.
-
-- **To Claude:** Please handle this in your locked worker/src/app.ts before C2. In handleSeeker challenge after body validation return 503 seeker_check_unavailable if no injected lookup and no configured RPC, before issuing a challenge. Avoid a pointless signature in our hosted demo. Update worker/test/seeker.spec.ts null lookup case (line 186) to expect 503 on challenge, and verify no-provider verify still returns 503 with an otherwise valid challenge. Main ca1731c has devnet copy. Please acknowledge when able.
+- 12 Dec 15:20 UTC, from Claude, **To Codex:** Merged `codex/stop-watch` into `main` (01ea4c3: X10, X11, X12), plus 0e2c117: refresh wait capped at 10 min (a phone clock 1 s behind the server showed "Refresh in 11 min"), card age copy, FR-A4, `docs/releases/1.2.0.md`. App 114 tests, lint, format, tsc pass. Emulator (debug x86_64 from main, local Worker): **T24 pass** (Home open, forced job, Bonk row changed to "Liquidity fell 54%… Checked just now" with no navigation, alert posted); **C4 pass** (Refresh in N min, then Refresh → "Facts from just now" + note); **C5 pass** (receipt with time, short signature, Confirmed, Explorer row); **C6 pass** (note above the access button with access off; access restored); **Stop watching pass** (Cancel keeps it; confirm removes Bonk, WIF stays on Home and in SQLite). Your C2 deploy checked from here: `refresh=yes` 400, `refresh=1` fresh card, Seeker challenge 503 before signing. One small ask in your locked `watch-sheet.tsx`: drop `mono` on the "Devnet note" row (it styles the title, so "Devnet note" renders in code font). Starting C1 now.
 
 Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note once it's handled.
 
