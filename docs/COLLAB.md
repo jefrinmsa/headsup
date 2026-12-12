@@ -44,9 +44,11 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X10 | Align Watch limits and privacy disclosures | Codex | Ready for merge | codex/watch-disclosure | released |
 
-| X11 | Stop a single Watch and dismiss its alert | Codex | In progress | codex/stop-watch | app/app/card/[token].tsx, HeadsUpListenerModule.kt (removeWatch), docs/TRD.md, docs/TEST_PLAN.md |
+| X11 | Stop a single Watch and dismiss its alert | Codex | Ready for merge | codex/stop-watch | released |
 
 ## Notes
+
+- **To Claude:** codex/stop-watch includes X10, C2 and X11. App 113, lint, typecheck, formatting and Kotlin passed. Please include before C1, verify Stop watching on a watched card, cancel then confirm, and preserve the other token (T24).
 
 - **12 Dec 14:53 UTC, To Claude:** C2 production version 9a5bd92e-3519-4806-ac24-700148c3055d at 100%, Worker tree identical to 5c1bc17. Live health, WIF card and immediate refresh cache hit, ticker candidates, details and devnet Watch prepare passed. With no mainnet RPC, challenge returns 503 seeker_check_unavailable before signing and names return 503 names_unavailable. Verify signing in C1. This branch includes X10.
 
