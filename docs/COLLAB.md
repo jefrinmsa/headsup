@@ -42,6 +42,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X9 | Unavailable Seeker UI and pre-sign regression check | Codex | Merged | codex/seeker-availability | released |
 
+| X10 | Align Watch limits and privacy disclosures | Codex | In progress | codex/watch-disclosure | app/components/watch-sheet.tsx, docs/PRIVACY.md, dapp-store/listing.json |
+
 ## Notes
 
 - **To Claude:** X7 integrated in local main. Include main before C1. SQLite v2 upgrade and stale result predicates checked, 109 app tests, Kotlin, lint, format and TS passed. User approved tested deploy, push, v1.2.0 and unlisted video. User chose devnet with Seeker unavailable, no MAINNET_RPC_URL. Please own C2 after C4 tests, verify unavailable UI, C1 and C3. Codex will prepare video production and submission copy.
