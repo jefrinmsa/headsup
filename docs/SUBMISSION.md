@@ -2,7 +2,7 @@
 
 Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 
-**Release review.** The video shows v1.0.0 and the download targets v1.1.0. Replace both after verifying the v1.2.0 APK and [new recording](DEMO_SCRIPT.md). Confirm bonus features and fill in the team handle.
+**Release review.** The video shows v1.0.0 and the download targets v1.1.0. Replace both after verifying the v1.2.0 APK and [new recording](DEMO_SCRIPT.md). Confirm bonus features.
 
 ## 1. Hackathon requirements checklist
 
@@ -52,7 +52,7 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
 - **Name:** Heads Up
 - **One-liner:** The second notification that saves you from the first. Passive, on-device detection of token shills in chat notifications, with CoinGecko fact cards and Mobile Wallet Adapter actions.
 - **Track:** Seeker Mobile Apps
-- **Team on X:** _your X handle (the form asks for it)_
+- **Team on X:** [@jefrinmsa](https://x.com/jefrinmsa)
 - **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.1.0) · [demo video](https://youtu.be/9r1cOYN7QJc)
 - **CoinGecko usage:**
   - Token info: authorities, honeypot flag, holders, GT score.
