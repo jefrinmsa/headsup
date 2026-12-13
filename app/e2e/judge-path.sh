@@ -138,8 +138,19 @@ tap 'text="\$WIF · Liquidity' || exit 1
 waitfor 'text="Watch"' 20 || exit 1
 t "card opened from notification"
 ftap 'text="Watch"'; waitfor 'Connect wallet and sign' 10; tap 'text="Connect wallet and sign"'
-waitfor 'text="AUTHORIZE"' 25; t "wallet: authorize app"; tap 'text="AUTHORIZE"'
-waitfor 'SIGN TRANSACTION' 25; t "wallet: sign"; tap 'text="AUTHORIZE"'
+waitfor 'text="AUTHORIZE DAPP"' 25 || exit 1
+if [ "$DEV" != --dev-client ]; then
+  # Only the release certificate is associated with our public identity.
+  waitfor 'text="Verification successful"' 20 || exit 1
+  grep -Fq 'text="https://heads-up-worker.msajefrin1.workers.dev"' "$SNAP" || exit 1
+  grep -Fq 'text="devnet"' "$SNAP" || exit 1
+  t "wallet: Verification successful (release identity, devnet)"
+fi
+t "wallet: authorize app"
+tap 'text="AUTHORIZE"' || exit 1
+waitfor 'SIGN TRANSACTION' 25 || exit 1
+t "wallet: sign"
+tap 'text="AUTHORIZE"' || exit 1
 waitfor 'Watching\. Devnet confirmed the note\.' 60 || exit 1
 t "WATCH CONFIRMED"
 snap; grep -oE 'text="(Watching\.[^"]*|headsup:watch:[^"]*)"' "$SNAP" | tee -a "$L"
