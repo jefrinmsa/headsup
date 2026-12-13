@@ -50,7 +50,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X13 | Public v1.2.0 APK audit | Codex | Merged | codex/final-apk-audit | released |
 
-| X14 | Free verified wallet identity and 1.2.1 release | Codex | In progress | codex/verified-wallet | app/app.json, app/constants/app-config.ts, app/lib/seeker.ts, worker/src/app.ts, worker/src/seeker.ts, worker/test/handler.spec.ts, docs/API.md, docs/DECISIONS.md, docs/TEST_PLAN.md, README.md, docs/SUBMISSION.md, docs/checkpoints/CP8.md, emulator |
+| X14 | Free verified wallet identity and 1.2.1 release | Codex | In progress | codex/verified-wallet | app/e2e/judge-path.sh, app/app.json, app/constants/app-config.ts, app/lib/seeker.ts, worker/src/app.ts, worker/src/seeker.ts, worker/test/handler.spec.ts, docs/API.md, docs/DECISIONS.md, docs/TEST_PLAN.md, README.md, docs/SUBMISSION.md, docs/checkpoints/CP8.md, emulator |
 
 ## Notes
 
