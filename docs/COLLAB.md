@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | 12 Dec 15:50 UTC | Released by Claude for the video. Release 1.2.0 (f602bc81…) installed and set up: onboarding done, WIF and JUP watched, Fake Wallet authorized. My Metro and wrangler are stopped |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Codex | 13 Dec | X13 fresh install and wallet verification |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -47,6 +47,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | X11 | Stop a single Watch and dismiss its alert | Codex | Ready for merge | codex/stop-watch | released |
 
 | X12 | Verify live refresh timing and align privacy test | Codex | Ready for merge | codex/stop-watch | released |
+
+| X13 | Public v1.2.0 APK audit | Codex | In progress | codex/final-apk-audit | emulator, docs/checkpoints/CP8.md, docs/SUBMISSION.md |
 
 ## Notes
 
