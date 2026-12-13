@@ -17,3 +17,20 @@ Prepared on 12 Dec 2026. Built jointly by Claude Code and Codex (see [COLLAB.md]
 **Published** with the user's approval on 12 Dec 2026: [Heads Up v1.2.0](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0) (tag `v1.2.0` on 0fb8009f, docs-only after 508eadb), assets `heads-up-1.2.0.apk` and `heads-up-1.2.0.apk.sha256`. An unauthenticated download of the APK matched SHA-256 `f602bc81…50f47` byte for byte, and the API lists v1.2.0 as the latest release.
 
 Device checks on a physical phone (locked-screen Telegram mint and ticker, hidden previews) remain open, as in [CP7](CP7.md). The Seeker Genesis Token success path needs eligible hardware and a mainnet RPC; the hosted Worker shows the check as unavailable instead.
+
+## Public APK retest
+
+On 13 Dec 2026, Codex downloaded the public GitHub asset without authentication and ran [the judge path](../../app/e2e/judge-path.sh) on an isolated Android 15 emulator. The script uninstalled Heads Up and cleared Fake Wallet before installation from Downloads. Android reported packageSource=3. The installed base APK, download and published checksum all matched the full SHA-256 above. Signature, both ABIs, Worker URL and the unpacked APK key scan passed.
+
+| From launch command | Evidence |
+|---|---|
+| 0:44–2:18 | Android restricted notification access. The in-app guide led through App info and PIN confirmation. |
+| 2:26 | The script detected the WIF card. Activity reported 0.9 s for the card itself. |
+| 2:56 | Fake Wallet showed the authorization prompt for devnet. It displayed “Verification failed” for the app identity. The identity URL's Android asset links endpoint returned HTTP 404. |
+| 3:05 | Fake Wallet presented the transaction signature prompt. |
+| 3:16 | Heads Up displayed “Watching. Devnet confirmed the note.” |
+| 4:03 | Activity showed the card lookup, Watch preparation, co-signing, sendTransaction and status polling. |
+
+Times include UI automation and scrolling. The three-minute video limit applies to the recording. The [finalized transaction](https://explorer.solana.com/tx/wQaWZPMu8UijjpBuPsob6ZjaNnqESm2ziFxofCYZAwNgQYbFkapeGPGCD3dtsBUWWSePFvjqr1izqWa8ttzoLij?cluster=devnet) contained one Memo instruction for the WIF mint, signed by the sponsor and the connected test wallet `3fVF…WnR2`. The sponsor paid 10,000 devnet lamports. The test wallet balance was unchanged. The finalized RPC result had no error.
+
+The tested app and Worker source match the release tag. The rerun passed 115 app, 68 Worker and 41 Kotlin tests, plus app TypeScript, lint, formatting and store listing validation. The demo linked in the submission draft was recorded on v1.0.0.

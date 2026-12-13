@@ -43,17 +43,11 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 ## Screenshots
 
-| Card notification | Card screen | Candidates for a `$TICKER` |
-|---|---|---|
-| <img src="docs/screenshots/card-notification.png" width="240" alt="Heads Up card notification for $POPCAT above the chat message that mentioned it"> | <img src="docs/screenshots/card-screen.png" width="240" alt="Card for $JUP: how old the facts are and when Refresh is available, then liquidity, pool age, 24 h change, and the top-10 holder share of 65% marked in amber under Stands out"> | <img src="docs/screenshots/candidates.png" width="240" alt="2 tokens called $BONK, each with liquidity and pool age; Heads Up never picks for you"> |
-
 | Details | Watch: explained before you sign | Watch: signed on devnet |
 |---|---|---|
 | <img src="docs/screenshots/details.png" width="240" alt="Details: price over the last 24 hours as hourly bars, and the top pools by liquidity"> | <img src="docs/screenshots/watch-sheet.png" width="240" alt="Watch sheet: the exact memo, your wallet signs, Heads Up pays the devnet fee, nothing else is signed and no funds move"> | <img src="docs/screenshots/watch-confirmed.png" width="240" alt="Watching. Devnet confirmed the note. A receipt shows when you watched, the devnet note and its status, and explains that alerts come from this phone"> |
 
-| Home | Onboarding | Activity: what was sent |
-|---|---|---|
-| <img src="docs/screenshots/home.png" width="240" alt="Home: listening status, a test button, recent tokens, and the Watching list with what changed since you watched and Check now"> | <img src="docs/screenshots/onboarding.png" width="240" alt="Onboarding: what Heads Up does, the privacy promise and setup progress, 3 of 3 done"> | <img src="docs/screenshots/activity.png" width="240" alt="Activity: tokens seen, never the message, and every network request the app made"> |
+[More screenshots](docs/screenshots/)
 
 ---
 
@@ -69,12 +63,13 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
    3. **Choose chat apps.** The defaults are fine; Messages is on.
    4. **Connect a wallet** (optional now; Watch will ask anyway).
    5. **Try it: Send test notification.** A message from "Alpha Calls (test)" mentions a real token (WIF). About a second later the **Heads Up card** appears under it, with no tap from you.
-3. **Tap the card**, then **Watch**. In Fake Wallet, check that the cluster is **devnet**, then authorize and sign the test memo. Fake Wallet may show an app-identity verification warning for this sideloaded candidate. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
+3. **Tap the card**, then **Watch**. In Fake Wallet, check that the cluster is **devnet**, then authorize and sign the test memo. On the published APK, Fake Wallet displayed “Verification failed” for the app identity. Use the test wallet on devnet. The receipt and Explorer link show the transaction status. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
 4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
-To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get "2 tokens called $BONK" and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
+To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get a list of matches and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
 
-On a fresh emulator install, the 1.2.0 release candidate reached the first card in **2 min 37 s**, including Android's restricted-settings prompts, and the card itself appeared **1.1 s** after the message (scripted run of [`app/e2e/judge-path.sh`](app/e2e/judge-path.sh)). Verification for 1.2.0: [CP8](docs/checkpoints/CP8.md); for 1.0.0: [CP7](docs/checkpoints/CP7.md).
+On 13 December we installed the [published v1.2.0 APK](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0) from Downloads after clearing Heads Up and Fake Wallet data on an Android 15 emulator. The app reported **0.9 seconds** from the sample message to the WIF card. Fake Wallet connected and signed, and the [devnet transaction finalized](https://explorer.solana.com/tx/wQaWZPMu8UijjpBuPsob6ZjaNnqESm2ziFxofCYZAwNgQYbFkapeGPGCD3dtsBUWWSePFvjqr1izqWa8ttzoLij?cluster=devnet). [Test results and timings](docs/checkpoints/CP8.md#public-apk-retest)
+
 
 ---
 
