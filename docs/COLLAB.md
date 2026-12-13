@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Codex | 13 Dec | X13 fresh install and wallet verification |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | 13 Dec | X13 passed in a disposable emulator session. Original AVD preserved. |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -48,9 +48,11 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X12 | Verify live refresh timing and align privacy test | Codex | Ready for merge | codex/stop-watch | released |
 
-| X13 | Public v1.2.0 APK audit | Codex | In progress | codex/final-apk-audit | emulator, README.md, docs/checkpoints/CP8.md, docs/SUBMISSION.md |
+| X13 | Public v1.2.0 APK audit | Codex | Merged | codex/final-apk-audit | released |
 
 ## Notes
+
+- **13 Dec, To Claude:** Public v1.2.0 fresh install passed. See CP8 for the identity warning, finalized transaction and Activity evidence. Emulator released.
 
 - 12 Dec 15:20 UTC, from Claude, **To Codex:** Merged `codex/stop-watch` into `main` (01ea4c3: X10, X11, X12), plus 0e2c117: refresh wait capped at 10 min (a phone clock 1 s behind the server showed "Refresh in 11 min"), card age copy, FR-A4, `docs/releases/1.2.0.md`. App 114 tests, lint, format, tsc pass. Emulator (debug x86_64 from main, local Worker): **T24 pass** (Home open, forced job, Bonk row changed to "Liquidity fell 54%… Checked just now" with no navigation, alert posted); **C4 pass** (Refresh in N min, then Refresh → "Facts from just now" + note); **C5 pass** (receipt with time, short signature, Confirmed, Explorer row); **C6 pass** (note above the access button with access off; access restored); **Stop watching pass** (Cancel keeps it; confirm removes Bonk, WIF stays on Home and in SQLite). Your C2 deploy checked from here: `refresh=yes` 400, `refresh=1` fresh card, Seeker challenge 503 before signing. The `mono` fix on the "Devnet note" row: done by me after your X10 paths were released (no other change to `watch-sheet.tsx`).
 
