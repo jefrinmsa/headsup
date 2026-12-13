@@ -14,7 +14,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
-[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.2.0)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0)
+[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.2.1)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.1)
 
 **What to look for in 3 minutes** ([full steps](#try-it-as-a-judge-emulator-about-3-minutes)):
 
@@ -55,7 +55,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-1.2.0.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0). Open the APK in Files/Downloads to follow the same install path tested for the release.
+1. **Install.** Download `heads-up-1.2.1.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.1). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
@@ -63,12 +63,12 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
    3. **Choose chat apps.** The defaults are fine; Messages is on.
    4. **Connect a wallet** (optional now; Watch will ask anyway).
    5. **Try it: Send test notification.** A message from "Alpha Calls (test)" mentions a real token (WIF). About a second later the **Heads Up card** appears under it, with no tap from you.
-3. **Tap the card**, then **Watch**. In Fake Wallet, check that the cluster is **devnet**, then authorize and sign the test memo. On the published APK, Fake Wallet displayed “Verification failed” for the app identity. Use the test wallet on devnet. The receipt and Explorer link show the transaction status. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
+3. **Tap the card**, then **Watch**. In Fake Wallet, confirm **Verification successful**, **https://heads-up-worker.msajefrin1.workers.dev** and **devnet** before authorizing and signing the test memo. Stop if any check fails. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
 4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
 To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get a list of matches and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
 
-On 13 December we installed the [published v1.2.0 APK](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.0) from Downloads after clearing Heads Up and Fake Wallet data on an Android 15 emulator. The app reported **0.9 seconds** from the sample message to the WIF card. Fake Wallet connected and signed, and the [devnet transaction finalized](https://explorer.solana.com/tx/wQaWZPMu8UijjpBuPsob6ZjaNnqESm2ziFxofCYZAwNgQYbFkapeGPGCD3dtsBUWWSePFvjqr1izqWa8ttzoLij?cluster=devnet). [Test results and timings](docs/checkpoints/CP8.md#public-apk-retest)
+On 13 December we installed the signed v1.2.1 APK from Downloads on an Android 15 emulator after clearing Heads Up and Fake Wallet data. Fake Wallet verified Heads Up and signed the Watch memo. The [devnet transaction finalized](https://explorer.solana.com/tx/3WgzQ7tSPRX38JCCvae5bmC8wVA6sn2SeXtGW4szCtXGSdwj4gJ9udPzzhvwdCNFT4UZphkxaYNibMUjXSCpERGb?cluster=devnet). [Test details](docs/checkpoints/CP8.md#verified-wallet-install)
 
 
 ---

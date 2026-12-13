@@ -34,3 +34,9 @@ On 13 Dec 2026, Codex downloaded the public GitHub asset without authentication 
 Times include UI automation and scrolling. The three-minute video limit applies to the recording. The [finalized transaction](https://explorer.solana.com/tx/wQaWZPMu8UijjpBuPsob6ZjaNnqESm2ziFxofCYZAwNgQYbFkapeGPGCD3dtsBUWWSePFvjqr1izqWa8ttzoLij?cluster=devnet) contained one Memo instruction for the WIF mint, signed by the sponsor and the connected test wallet `3fVF…WnR2`. The sponsor paid 10,000 devnet lamports. The test wallet balance was unchanged. The finalized RPC result had no error.
 
 The tested app and Worker source match the release tag. The rerun passed 115 app, 68 Worker and 41 Kotlin tests, plus app TypeScript, lint, formatting and store listing validation. The demo linked in the submission draft was recorded on v1.0.0.
+
+## Verified wallet install
+
+13 December 2026, signed v1.2.1 (5). Installed via Downloads (packageSource=3) on Android 15 after uninstalling Heads Up and clearing Fake Wallet data. The installed APK matched SHA-256 eb4fe99c238275683a9c62070ba5e746b574a0c8f0a11162d0e7a0a37f95b5f6.
+
+Android required the restricted settings guide and PIN. Activity reported 0.7 s to the WIF card. Fake Wallet showed Verification successful for https://heads-up-worker.msajefrin1.workers.dev on devnet before approval. Watch confirmed in the app. Activity showed prepare, cosign, sendTransaction and getSignatureStatuses. The [finalized memo](https://explorer.solana.com/tx/3WgzQ7tSPRX38JCCvae5bmC8wVA6sn2SeXtGW4szCtXGSdwj4gJ9udPzzhvwdCNFT4UZphkxaYNibMUjXSCpERGb?cluster=devnet) had both signatures and the wallet balance stayed unchanged. This test covers the emulator and sponsored devnet Watch only.

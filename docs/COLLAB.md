@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Codex | 13 Dec | X14 signed wallet test |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | | |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T27
 
@@ -50,7 +50,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X13 | Public v1.2.0 APK audit | Codex | Merged | codex/final-apk-audit | released |
 
-| X14 | Free verified wallet identity and 1.2.1 release | Codex | In progress | codex/verified-wallet | app/e2e/judge-path.sh, app/app.json, app/constants/app-config.ts, app/lib/seeker.ts, worker/src/app.ts, worker/src/seeker.ts, worker/test/handler.spec.ts, docs/API.md, docs/DECISIONS.md, docs/TEST_PLAN.md, README.md, docs/SUBMISSION.md, docs/checkpoints/CP8.md, emulator |
+| X14 | Free verified wallet identity and 1.2.1 release | Codex | Verified | codex/verified-wallet | app/e2e/judge-path.sh, app/app.json, app/constants/app-config.ts, app/lib/seeker.ts, worker/src/app.ts, worker/src/seeker.ts, worker/test/handler.spec.ts, docs/API.md, docs/DECISIONS.md, docs/TEST_PLAN.md, README.md, docs/SUBMISSION.md, docs/checkpoints/CP8.md, emulator |
 
 ## Notes
 
