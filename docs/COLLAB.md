@@ -48,7 +48,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X12 | Verify live refresh timing and align privacy test | Codex | Ready for merge | codex/stop-watch | released |
 
-| X13 | Public v1.2.0 APK audit | Codex | In progress | codex/final-apk-audit | emulator, docs/checkpoints/CP8.md, docs/SUBMISSION.md |
+| X13 | Public v1.2.0 APK audit | Codex | In progress | codex/final-apk-audit | emulator, README.md, docs/checkpoints/CP8.md, docs/SUBMISSION.md |
 
 ## Notes
 
