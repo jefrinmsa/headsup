@@ -186,3 +186,17 @@ describe('runtime entrypoint', () => {
 		expect(await r.json()).toMatchObject({ ok: true });
 	});
 });
+
+it('serves only the signed Heads Up release identity to Android wallets', async () => {
+	const response = await SELF.fetch('https://heads-up-worker.msajefrin1.workers.dev/.well-known/assetlinks.json');
+	expect(response.status).toBe(200);
+	expect(response.headers.get('content-type')).toContain('application/json');
+	expect(await response.json()).toEqual([{
+		relation: ['delegate_permission/common.handle_all_urls'],
+		target: {
+			namespace: 'android_app',
+			package_name: 'com.headsup.seeker',
+			sha256_cert_fingerprints: ['4F:D0:E2:02:91:75:AE:1D:CA:0A:71:B4:17:91:F2:59:43:AC:4C:F5:BF:91:DB:5A:9C:06:45:85:C4:88:86:CD'],
+		},
+	}]);
+});

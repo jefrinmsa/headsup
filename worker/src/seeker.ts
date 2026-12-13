@@ -16,7 +16,7 @@ export const SIWS_TTL_S = 300;
 /** How long a verified wallet keeps the Seeker allowance before it has to sign in again. */
 export const SEEKER_TTL_S = 7 * 86400;
 /** Must match the host of the app's wallet identity (AppConfig.identity.uri), which the wallet shows. */
-export const SIWS_DOMAIN = 'headsup.app';
+export const SIWS_DOMAIN = 'heads-up-worker.msajefrin1.workers.dev';
 export const SIWS_STATEMENT = 'Heads Up: verify this wallet holds a Seeker Genesis Token. This signs no transaction and moves no funds.';
 
 export type SeekerEnv = { CARDS: KVNamespace; MAINNET_RPC_URL?: string };

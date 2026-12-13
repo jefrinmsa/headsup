@@ -56,6 +56,18 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
 	if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
 	if (hasBody(req)) return json({ error: 'body_not_allowed' }, 400);
 
+	if (url.pathname === '/.well-known/assetlinks.json') {
+		// Public release certificate only. Debug builds must never inherit this identity.
+		return Response.json([{
+			relation: ['delegate_permission/common.handle_all_urls'],
+			target: {
+				namespace: 'android_app',
+				package_name: 'com.headsup.seeker',
+				sha256_cert_fingerprints: ['4F:D0:E2:02:91:75:AE:1D:CA:0A:71:B4:17:91:F2:59:43:AC:4C:F5:BF:91:DB:5A:9C:06:45:85:C4:88:86:CD'],
+			},
+		}], { headers: { 'Cache-Control': 'public, max-age=3600' } });
+	}
+
 	if (url.pathname === '/health') {
 		if ([...url.searchParams.keys()].length > 0) return json({ error: 'unknown_param' }, 400);
 		return json({ ok: true, cg_ok: stats.cgOk, cache_hits: stats.cacheHits, cache_misses: stats.cacheMisses, version: VERSION });

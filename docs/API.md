@@ -22,10 +22,11 @@ Contents:
 | Method | Path | Query / body | Response | Pri |
 |---|---|---|---|---|
 | GET | `/v1/card` | `token` (mint or `$TICKER`, required), `wallet` (optional, base58 32-byte), `refresh` (optional, exactly `1`) | `Card` \| `Candidates` \| `Unknown` \| `ErrorCard` | P0 |
+| GET | `/.well-known/assetlinks.json` | none | Android Digital Asset Links statement for the release signing certificate | P0 |
 | GET | `/health` | none | `{ ok, cg_ok, cache_hits, cache_misses, version }` | P0 |
 | POST | `/v1/watch/prepare` | JSON `{ mint, wallet, blockhash }` (exactly these keys, ≤ 4 KB) | `{ transaction: base64 (unsigned v0 wire tx), fee_payer, memo }` | P0 (P4) |
 | POST | `/v1/watch/cosign` | JSON `{ transaction: base64 }` (wallet-signed tx from `prepare`) | `{ transaction: base64 (fully signed), mint }` | P0 (P4) |
-| POST | `/v1/seeker/challenge` | JSON `{}` | `SiwsPayload`: `{ domain: "headsup.app", statement, uri, version: "1", chainId: "solana:mainnet", nonce (32 hex), issuedAt, expirationTime (+5 min) }`, stored single-use under the nonce for 5 min | P1 (ADR-011) |
+| POST | `/v1/seeker/challenge` | JSON `{}` | `SiwsPayload`: `{ domain: "heads-up-worker.msajefrin1.workers.dev", statement, uri, version: "1", chainId: "solana:mainnet", nonce (32 hex), issuedAt, expirationTime (+5 min) }`, stored single-use under the nonce for 5 min | P1 (ADR-011) |
 | POST | `/v1/seeker/verify` | JSON `{ address, nonce, signature: base64 (64 bytes), signedMessage: base64 }` (exactly these keys) | `{ seeker: boolean, devices: number, expires_at: string \| null, watch_limit_per_hour: 10 \| 30 }` | P1 (ADR-011) |
 | GET | `/v1/token/:mint/details` | none | `Details` | P1 |
 | GET | `/v1/quote/exit` | `mint`, `amount` (raw integer, token base units), `taker`, optional `output` = `usdc` (default) \| `skr` | `ExitQuote` (adds `outputMint`, `output`) | P1 |

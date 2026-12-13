@@ -12,7 +12,7 @@ import {
 const DEFAULT_WORKER_URL = 'https://heads-up-worker.msajefrin1.workers.dev'
 
 export class AppConfig {
-  static identity: DappIdentity = { name: 'Heads Up', uri: 'https://headsup.app' }
+  static identity: DappIdentity = { name: 'Heads Up', uri: DEFAULT_WORKER_URL }
   static workerUrl: string = process.env.EXPO_PUBLIC_WORKER_URL || DEFAULT_WORKER_URL
   static networks: SolanaCluster[] = [
     createSolanaDevnet({ url: 'https://api.devnet.solana.com' }),

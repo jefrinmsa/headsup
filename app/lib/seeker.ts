@@ -6,7 +6,7 @@ import { fromUint8Array } from 'js-base64'
 import { walletErrorCode } from './watch'
 
 /** Must match the Worker (worker/src/seeker.ts) and the app's wallet identity host. */
-export const SIWS_DOMAIN = 'headsup.app'
+export const SIWS_DOMAIN = 'heads-up-worker.msajefrin1.workers.dev'
 
 export type SiwsPayload = {
   domain: string

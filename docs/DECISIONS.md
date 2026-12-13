@@ -182,7 +182,7 @@ JS only configures the native side, reads history, and handles screens and walle
 - Public Solana RPCs answer 403 to requests from Cloudflare Workers, on mainnet as on devnet.
 
 **Decision:**
-- Server-side Sign-In With Solana: `POST /v1/seeker/challenge` issues the whole payload (domain `headsup.app`, matching the app's wallet identity; chain `solana:mainnet`; 5-minute single-use nonce). The app signs it with `useSeekerWallet().signIn` and posts only `{ address, nonce, signature, signedMessage }`.
+- Server-side Sign-In With Solana: `POST /v1/seeker/challenge` issues the whole payload (domain `heads-up-worker.msajefrin1.workers.dev`, matching the app's wallet identity; chain `solana:mainnet`; 5-minute single-use nonce). The app signs it with `useSeekerWallet().signIn` and posts only `{ address, nonce, signature, signedMessage }`.
 - `POST /v1/seeker/verify` consumes the nonce, verifies the message with the key derived from `address`, then reads that same address's SGTs with `@solana-mobile/skr-genesis-token` through a provider RPC URL kept as the `MAINNET_RPC_URL` secret. RPC failures answer 503, never "no Seeker".
 - Perk: a verified wallet's Watch memos are counted **per phone** (the first SGT mint) at 30 an hour instead of 10 per wallet, from a separate 500-a-day pool, so other traffic can't use up Seeker owners' allowance. Verification lasts 7 days.
 - Settings → Seeker shows the answer. Without an SGT (every emulator) it says "No Seeker Genesis Token found" and that Watch still works at the normal allowance.
