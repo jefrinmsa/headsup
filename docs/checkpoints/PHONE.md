@@ -1,0 +1,19 @@
+# Physical notification checks
+
+14 Dec 2026. OnePlus CPH2467, Android 14, published v1.2.1. Package and Telegram present, both notification permissions granted and listener service bound. No incoming Telegram result observed before the phone left. This does not verify the new Watch changes.
+
+## When a consenting tester is available
+
+Use a dedicated conversation with previews enabled and a second account. Keep Telegram in the background. No USB is needed to see the two notifications. Record only pass/fail, approximate delay and whether a picker or card appeared. Avoid personal chat content and screenshots.
+
+1. Lock the screen and send the WIF mint EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm. Record Telegram delivery separately from Heads Up. Unlock to inspect if the lock screen hides details.
+2. Repeat the same mint immediately. Check duplicate suppression. After the cooldown send $WIF and verify ambiguous matches require selection.
+3. Swipe Heads Up out of Recents and repeat with a different mint. Do not force stop. Repeat with previews disabled, then with the chat muted. If Android supplies no text, expect no inferred token.
+4. On a build containing X16, check a watched token online, retry offline and reconnect. Verify the older check time remains visible after failure, the warning clears after success and temporary feedback expires.
+5. Restore the tester's original settings. Disable notification access and USB debugging when finished.
+
+For independent trials record device, Android version, time to first card, setup step requiring help and whether the tester understood Watch. No trials have been counted yet.
+
+## Recovery decision
+
+Defer automatic restoration. A public Watch memo survives local removal. Replaying it could silently re-enable stopped alerts. A future import should be opt-in, verify the connected signer and memo format, deduplicate mints and require selection before starting new monitoring with fresh baselines.
