@@ -2,7 +2,14 @@
 
 14 Dec 2026. OnePlus CPH2467, Android 14, published v1.2.1. Package and Telegram present, both notification permissions granted and listener service bound. No incoming Telegram result observed before the phone left. This does not verify the new Watch changes.
 
-## When a consenting tester is available
+## OnePlus follow-up, signed v1.2.2 (6)
+
+In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android listener bound. No message contents collected.
+
+- Locked BONK trial. The tester saw Telegram only and later confirmed BONK under Recent Tokens. Android registered the matching high-importance token card and later recorded cancellation reason 3 (clear all). Detection passed. Lock-screen presentation remains unconfirmed.
+- Unlocked JUP trial with both apps in the background. The tester saw both notifications. Android listed the expected active token card ID -1616439801. Unlocked presentation passed. No latency measured.
+
+## Test procedure
 
 Use a dedicated conversation with previews enabled and a second account. Keep Telegram in the background. No USB is needed to see the two notifications. Record only pass/fail, approximate delay and whether a picker or card appeared. Avoid personal chat content and screenshots.
 
