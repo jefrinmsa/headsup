@@ -14,7 +14,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
-[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.2.1)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.1)
+[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.2.3)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.3)
 
 **What to look for in 3 minutes** ([full steps](#try-it-as-a-judge-emulator-about-3-minutes)):
 
@@ -55,11 +55,11 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 **You need:** an Android emulator (Android 13+), with a **screen lock PIN** set and a test wallet installed: [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) (`fakewallet-*.apk`) or [Mock MWA Wallet](https://github.com/solana-mobile/mock-mwa-wallet). No SOL is needed: Heads Up pays the devnet fee.
 
-1. **Install.** Download `heads-up-1.2.1.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.1). Open the APK in Files/Downloads to follow the same install path tested for the release.
+1. **Install.** Download `heads-up-1.2.3.apk` and its SHA-256 checksum from the [latest release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.3). Open the APK in Files/Downloads to follow the same install path tested for the release.
 2. **Open Heads Up** and follow the five onboarding steps:
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
-      - If you installed from a file, Android 13+ says **"App was denied access"** (a "restricted setting"). Tap **"Android says … Restricted setting?"** in the app: it shows the three steps (App info → ⋮ → **Allow restricted settings** → your PIN), with a button for each. `adb install` skips this step.
+      - If you installed from a file, Android 13+ says **"App was denied access"** (a "restricted setting"). Tap **OK** and go back to Heads Up: it opens a guide with the three steps (App info → ⋮ → **Allow restricted settings** → your PIN), with a button for each. `adb install` skips this step.
    3. **Review the chat apps.** The supported ones on the phone start switched on (on an emulator, Messages). Switch off any you don't want read.
    4. **Connect a wallet** (optional now; Watch will ask anyway).
    5. **Try it: Send test notification.** A message from "Alpha Calls (test)" mentions a real token (WIF). About a second later the **Heads Up card** appears under it, with no tap from you.
@@ -68,7 +68,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 To try a `$TICKER`, send a message such as `$BONK` from a chat app that is switched on (Telegram, WhatsApp, Discord, Signal and others): you get a list of matches and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
 
-On 13 December we installed the signed v1.2.1 APK from Downloads on an Android 15 emulator after clearing Heads Up and Fake Wallet data. Fake Wallet verified Heads Up and signed the Watch memo. The [devnet transaction finalized](https://explorer.solana.com/tx/3WgzQ7tSPRX38JCCvae5bmC8wVA6sn2SeXtGW4szCtXGSdwj4gJ9udPzzhvwdCNFT4UZphkxaYNibMUjXSCpERGb?cluster=devnet). [Test details](docs/checkpoints/CP8.md#verified-wallet-install)
+On 14 December we installed the signed v1.2.3 APK from Downloads on an Android 15 emulator after clearing Heads Up and Fake Wallet data. Fake Wallet verified Heads Up and signed the Watch memo. The [devnet transaction finalized](https://explorer.solana.com/tx/W89x9cuyxDQWSocARpgfPBBrPevXEzCKzXY4iYK5QbUmYu5YfAjVhJwLYtXNWYnLYjzDq4m1dy5shnZbSnvbF5n?cluster=devnet). On a OnePlus with Android 14 and Telegram, cards arrived within about a second while the phone was locked and Heads Up was closed. [Test details](docs/checkpoints/V123.md)
 
 
 ---

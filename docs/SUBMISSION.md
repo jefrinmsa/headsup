@@ -2,18 +2,18 @@
 
 Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 
-**Release versions.** The current APK is v1.2.1. The linked video demonstrates the sponsored Watch flow in v1.0.0.
+**Release versions.** The current APK is v1.2.3. The linked video demonstrates the sponsored Watch flow in v1.0.0.
 
 ## 1. Hackathon requirements checklist
 
 | # | Requirement (Seeker Mobile Apps track) | How Heads Up meets it | Done |
 |---|---|---|---|
 | 1 | Native Android app built from the official template (`npx solana-mobile@latest create`); no PWAs or wrapped web apps | `expo-kit-minimal` + Kotlin Expo module | ✓ |
-| 2 | Mobile Wallet Adapter connect + sign that judges can run (Fake Wallet / Mock MWA on an emulator) | Watch signs a [confirmed devnet memo](checkpoints/CP8.md#public-apk-retest) | ✓ |
+| 2 | Mobile Wallet Adapter connect + sign that judges can run (Fake Wallet / Mock MWA on an emulator) | Watch signs a [confirmed devnet memo](checkpoints/V123.md) | ✓ |
 | 3 | CoinGecko API is core | Every card comes from CoinGecko onchain endpoints | ✓ |
-| 4 | No CoinGecko key in the APK | Worker secret and [APK scan](checkpoints/CP8.md#public-apk-retest) | ✓ |
+| 4 | No CoinGecko key in the APK | Worker secret and [APK scan](checkpoints/V123.md) | ✓ |
 | 5 | Deployed (devnet or mainnet) | Sponsored devnet memo (Watch) | ✓ |
-| 6 | APK published as a GitHub release | [`v1.2.1` and SHA-256](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.1) | ✓ |
+| 6 | APK published as a GitHub release | [`v1.2.3` and SHA-256](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.3) | ✓ |
 | 7 | Public repo with README sections: setup, `.env.example`, **How Coingecko API is used**, **How Solana Mobile is used**, screenshots | [README](../README.md) | ✓ |
 | 8 | "Data by CoinGecko API" credit on every screen showing data | Attribution component + card subtext | ✓ |
 | 9 | Demo video ≤ 3 minutes | [1:28 emulator demo](https://youtu.be/9r1cOYN7QJc) | ✓ |
@@ -24,11 +24,11 @@ Deadline: **15 Dec 2026, 23:59 UTC** on Superteam Earn. Target **18:00 UTC**.
 
 ## 2. Judge path (copy into the README and the submission form)
 
-1. Install `heads-up-1.2.1.apk` from GitHub Releases on an Android 14/15 emulator with a PIN lock screen and Fake Wallet or Mock MWA installed.
+1. Install `heads-up-1.2.3.apk` from GitHub Releases on an Android 14/15 emulator with a PIN lock screen and Fake Wallet or Mock MWA installed.
 2. Open Heads Up and set it up:
    1. Allow notifications.
-   2. Open notification access settings. If Android says the setting is restricted, tap **"Android says … Restricted setting?"** in the app and follow its three steps (App info → ⋮ → **Allow restricted settings** → your PIN), then turn access on.
-   3. Keep the default apps.
+   2. Open notification access settings. If Android says the setting is restricted, tap **OK**, go back to Heads Up and follow the three steps it shows (App info → ⋮ → **Allow restricted settings** → your PIN), then turn access on.
+   3. Review the chat apps. Supported ones start switched on.
    4. Connect the wallet (optional now; Watch asks anyway).
 3. Tap **Send test notification**. The Heads Up card appears about a second later, with no tap needed.
 4. Tap **Watch** on the card. Check the Watch memo in Heads Up. In Fake Wallet, authorize and sign only after you see **Verification successful**, **https://heads-up-worker.msajefrin1.workers.dev** and **devnet**. The devnet memo signature and explorer link appear.
@@ -53,7 +53,7 @@ The [unlisted recording](https://youtu.be/9r1cOYN7QJc) uses a labeled sample cha
 - **One-liner:** Heads Up reads a Solana token address from a chat notification on your phone and shows CoinGecko facts in a second notification.
 - **Track:** Seeker Mobile Apps
 - **Team on X:** [@jefrinmsa](https://x.com/jefrinmsa)
-- **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.1) · [demo video](https://youtu.be/9r1cOYN7QJc)
+- **Links:** [GitHub repo](https://github.com/jefrinmsa/headsup) · [APK release](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.3) · [demo video](https://youtu.be/9r1cOYN7QJc)
 - **CoinGecko usage:**
   - Token info: authorities, honeypot flag, holders, GT score.
   - Token pools: liquidity, age, 24 h change.
