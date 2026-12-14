@@ -18,9 +18,9 @@ In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android l
 - $WIF retry after the requested Recents removal. The tester saw only Telegram. USB debugging was unauthorized and the phone then disconnected. After reconnection, Android showed the $WIF retry posted at 21:52:17.225 (1158416). The first trial remains unexplained.
 - Background $POPCAT trial. Telegram activity at 21:55:19.694, matching post at 21:55:21.158 (-43865847). At recheck, Heads Up was absent from Recents, its listener was bound and both ticker IDs were active on the high-importance cards channel. Android grouped the alerts under ranker_group. The tester saw the cards after expanding the group. Android logged visible events for both $WIF and $POPCAT at 21:58:02. Grouped notification access passed. A separate arrival banner was not observed.
 
-- Hidden-preview trial, $JTO. Telegram posted at 22:00:11 IST. At 22:06:07 Android showed no matching Heads Up enqueue or active card (1146273), and the listener was bound. Consistent with suppression. Preview state and delivery of the test message need tester confirmation. No message contents inspected.
+- Hidden-preview trial, $JTO. Telegram posted at 22:00:11 IST. At 22:06:07 Android showed no matching Heads Up enqueue or active card (1146273), and the listener was bound. Consistent with suppression. Tester reported sending with previews off. Exact notification content was not verified. No message contents inspected.
 
-- Preview-on control, $JTO. Tester restored previews, resent the message and saw only Telegram. OnePlus absent from ADB at recheck. Grouped alerts, Recent Tokens and Android posting records remain unchecked for this attempt. Preview comparison inconclusive.
+- Preview-on control, $JTO. Tester restored previews, resent the message and initially saw only Telegram, then confirmed $JTO in the expanded group and Recent Tokens. After reconnection, Android recorded Telegram activity at 22:08:13 and the matching $JTO post at 22:08:15.518. The observed off/on comparison matches expectations. No separate banner confirmed.
 
 ## Test procedure
 
