@@ -63,6 +63,7 @@ export type NativeWatch = {
   base: WatchFacts | null
   /** Facts at the latest check. */
   last: WatchFacts | null
+  attemptedAt?: number | null
   checkedAt: number | null
   /** When the Worker fetched those facts from CoinGecko (cards are cached up to an hour). */
   dataAt: number | null

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkSummary, sinceWatched, watchBaseline } from './watch-alerts'
+import { checkedText, checkSummary, sinceWatched, watchBaseline } from './watch-alerts'
 
 const facts = {
   liquidity_usd: 2_000_000,
@@ -41,10 +41,22 @@ describe('watch alerts (FR-A13)', () => {
   })
 })
 
+describe('watch freshness', () => {
+  it('distinguishes first attempts, stale results and a successful retry', () => {
+    const now = 7200000
+    expect(checkedText(undefined, now)).toBe('Waiting for the first check')
+    const row = { checkedAt: null, attemptedAt: now - 1, dataAt: null }
+    expect(checkedText(row, now)).toBe('No result yet. Try Check now.')
+    const old = { ...row, checkedAt: now - 3600000, dataAt: now - 3600000 }
+    expect(checkedText(old, now)).toBe('No newer result. Last checked 1 h ago · facts from 1 h ago')
+    expect(checkedText({ ...old, checkedAt: now }, now)).toBe('Checked just now · facts from 1 h ago')
+  })
+})
+
 describe('check now summary', () => {
   it('says only what happened', () => {
-    expect(checkSummary(false, 25, 100, 0)).toBe('Checked 25 of 100 just now. No new alerts for those tokens.')
-    expect(checkSummary(false, 2, 2, 0)).toBe('Checked just now. No new changes.')
+    expect(checkSummary(false, 25, 100, 0)).toBe('Checked 25 of 100 just now. No new alerts sent for those tokens.')
+    expect(checkSummary(false, 2, 2, 0)).toBe('Checked just now. No new alerts sent.')
     expect(checkSummary(false, 2, 3, 1)).toBe('Checked 2 of 3 just now. 1 new alert sent.')
     expect(checkSummary(false, 3, 3, 2)).toBe('Checked just now. 2 new alerts sent.')
     expect(checkSummary(false, 0, 3, 0)).toBe("Couldn't load facts. Check your connection and try again.")

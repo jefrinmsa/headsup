@@ -32,6 +32,7 @@ private fun watchMap(w: MentionStore.Watch): Map<String, Any?> = mapOf(
   "watchedAt" to w.watchedAt.toDouble(),
   "base" to factsMap(w.base),
   "last" to factsMap(w.last),
+  "attemptedAt" to w.attemptedAt?.toDouble(),
   "checkedAt" to w.checkedAt?.toDouble(),
   "dataAt" to w.dataAt?.toDouble(),
   "changes" to (if (w.base != null && w.last != null) WatchRules.changes(w.base, w.last).map { it.line } else emptyList()),

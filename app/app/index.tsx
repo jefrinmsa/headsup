@@ -10,11 +10,11 @@ import { color, radius, space, type } from '@/constants/theme'
 import { activeSources, cardStatusLabel, sourceLabel, useListenerState } from '@/hooks/use-listener-state'
 import { getWatchlist, isOnboarded, type WatchEntry } from '@/lib/storage'
 import { explorerTxUrl } from '@/lib/watch'
-import { checkSummary, sinceWatched } from '@/lib/watch-alerts'
+import { checkedText, checkSummary, sinceWatched } from '@/lib/watch-alerts'
 import { previewHint } from '@/lib/preview-hint'
 import { HeadsUpListener, type NativeWatch } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
-import { timeAgo, timeAgoInline } from '@/utils/time'
+import { timeAgo } from '@/utils/time'
 
 export default function HomeScreen() {
   const state = useListenerState(10)
@@ -23,6 +23,13 @@ export default function HomeScreen() {
   const [checks, setChecks] = useState<Record<string, NativeWatch>>({})
   const [checking, setChecking] = useState(false)
   const [checkNote, setCheckNote] = useState<string | null>(null)
+
+  // Retire transient results so "just now" never outlives the check.
+  React.useEffect(() => {
+    if (!checkNote) return
+    const timer = setTimeout(() => setCheckNote(null), 15000)
+    return () => clearTimeout(timer)
+  }, [checkNote])
 
   // Only when Home is actually on screen: a card opened from a notification on a cold start has Home
   // underneath it (anchor), and that must not jump to onboarding.
@@ -258,12 +265,6 @@ function byMint(ws: NativeWatch[]): Record<string, NativeWatch> {
 
 function since(at: number): string {
   return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-}
-
-function checkedText(check: NativeWatch | undefined): string {
-  if (!check?.checkedAt) return 'Waiting for the first check'
-  const facts = check.dataAt ? ` · facts from ${timeAgoInline(check.dataAt)}` : ''
-  return `Checked ${timeAgoInline(check.checkedAt)}${facts}`
 }
 
 function watchLabel(w: WatchEntry, check: NativeWatch | undefined): string {

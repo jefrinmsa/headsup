@@ -50,11 +50,13 @@ internal object WatchChecker {
         .filter { force || it.checkedAt == null || now - it.checkedAt >= PERIOD_MS - FLEX_MS }
       val due = watchBatch(eligible, MAX_PER_RUN) { it.attemptedAt ?: it.checkedAt ?: 0L }
       var checked = 0
+      var attempts = 0
       var alerts = 0
       for ((i, w) in due.withIndex()) {
         if (cancelled()) break
         if (i > 0) Thread.sleep(GAP_MS)
         if (!store.beginAttempt(w, System.currentTimeMillis())) continue
+        attempts++
         val snap = try {
           val resp = CardPipeline.fetch(ctx, w.mint)
           WatchCard.parse(resp.status, resp.body)
@@ -79,7 +81,7 @@ internal object WatchChecker {
           }
         }
       }
-      if (checked > alerts) MentionBus.emit("onWatchUpdate", android.os.Bundle())
+      if (attempts > alerts) MentionBus.emit("onWatchUpdate", android.os.Bundle())
       return Outcome(checked, alerts)
     } finally {
       running.set(false)
