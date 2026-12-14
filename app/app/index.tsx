@@ -1,7 +1,7 @@
 // Home (P4): is Heads Up working, what did it see, what am I watching. Every problem comes with its fix.
 import { router, useFocusEffect } from 'expo-router'
 import React, { useCallback, useState } from 'react'
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Attribution } from '@/components/attribution'
 import { Icon } from '@/components/icon'
 import { AccessStep, AppsPicker, NotificationsStep, TestNotificationButton } from '@/components/setup-steps'
@@ -11,6 +11,7 @@ import { activeSources, cardStatusLabel, sourceLabel, useListenerState } from '@
 import { getWatchlist, isOnboarded, type WatchEntry } from '@/lib/storage'
 import { explorerTxUrl } from '@/lib/watch'
 import { checkedText, checkSummary, sinceWatched } from '@/lib/watch-alerts'
+import { watchReader } from '@/lib/watch-refresh'
 import { previewHint } from '@/lib/preview-hint'
 import { HeadsUpListener, type NativeWatch } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
@@ -21,6 +22,7 @@ export default function HomeScreen() {
   const [ready, setReady] = useState(false)
   const [watchlist, setWatchlist] = useState<WatchEntry[]>([])
   const [checks, setChecks] = useState<Record<string, NativeWatch>>({})
+  const reader = React.useMemo(() => watchReader(HeadsUpListener.getWatches, (rows) => setChecks(byMint(rows))), [])
   const [checking, setChecking] = useState(false)
   const [checkNote, setCheckNote] = useState<string | null>(null)
 
@@ -36,14 +38,15 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       let live = true
-      const subscription =
+      // Home can stay focused while Android suspends JS and native jobs update the database.
+      const subscription = Platform.OS === 'android' ? HeadsUpListener.onWatchUpdate(reader.refresh) : undefined
+      const resume =
         Platform.OS === 'android'
-          ? HeadsUpListener.onWatchUpdate(() => {
-              HeadsUpListener.getWatches()
-                .then((rows) => {
-                  if (live) setChecks(byMint(rows))
-                })
-                .catch(() => undefined)
+          ? AppState.addEventListener('change', (next) => {
+              if (live && next === 'active') {
+                setCheckNote(null)
+                void reader.refresh()
+              }
             })
           : undefined
       isOnboarded()
@@ -60,17 +63,18 @@ export default function HomeScreen() {
           if (Platform.OS !== 'android') return
           // FR-A13: the background check follows the app's watch list (also picks up watches made before 1.2).
           await HeadsUpListener.syncWatches(l)
-          const ws = await HeadsUpListener.getWatches()
-          if (live) setChecks(byMint(ws))
+          if (live) await reader.refresh()
         })
         .catch(() => undefined)
       state.refresh().catch(() => undefined)
       return () => {
         live = false
+        reader.invalidate()
+        resume?.remove()
         subscription?.remove()
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []),
+    }, [reader]),
   )
 
   async function checkNow() {
@@ -79,6 +83,7 @@ export default function HomeScreen() {
     setCheckNote(null)
     try {
       const r = await HeadsUpListener.checkWatchesNow()
+      reader.invalidate()
       setChecks(byMint(r.watches))
       setCheckNote(checkSummary(r.busy, r.checked, r.watches.length, r.alerts))
     } catch {
