@@ -52,7 +52,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 | X14 | Free verified wallet identity and 1.2.1 release | Codex | Verified | codex/verified-wallet | app/e2e/judge-path.sh, app/app.json, app/constants/app-config.ts, app/lib/seeker.ts, worker/src/app.ts, worker/src/seeker.ts, worker/test/handler.spec.ts, docs/API.md, docs/DECISIONS.md, docs/TEST_PLAN.md, README.md, docs/SUBMISSION.md, docs/checkpoints/CP8.md, emulator |
 | X15 | OnePlus Telegram, background alerts, duplicates, privacy and release regression. Assess Watch recovery separately. | Codex | In progress | codex/phone-check | physical OnePlus, docs/checkpoints/PHONE.md |
-| C7 | Requested handoff. Review onboarding friction and optional Seeker RPC availability. Verify graceful fallback and propose fixes. No deployment, mainnet settlement or video. Claim paths before starting. | Claude | Open | TBD | none |
+| C7 | Requested handoff. Review onboarding friction and optional Seeker RPC availability. Verify graceful fallback and propose fixes. No deployment, mainnet settlement or video. Claim paths before starting. | Claude | In progress (review only) | main | docs/checkpoints/C7.md |
 
 ## Notes
 
