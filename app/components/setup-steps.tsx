@@ -23,6 +23,7 @@ import {
   ANDROID_13,
   type NotificationAnswer,
   notificationAnswer,
+  readsNow,
   TEST_CARD_WAIT_MS,
   TEST_NO_ANSWER,
   type TestNote,
@@ -155,9 +156,7 @@ export function AccessStep({ state }: { state: ListenerState }) {
       ) : s && !s.listenerEnabled ? (
         <>
           <Callout tone="positive" icon="lock" title="Before you switch it on" testID="access-privacy">
-            Android will warn that Heads Up can read all your notifications, including messages. Heads Up only reads the
-            chat apps switched on in its list, looks for token addresses and $TICKERS, and drops the text straight away.
-            Only the token is looked up online. Message text is never stored or sent.
+            {`Android will warn that Heads Up can read all your notifications, including messages. Heads Up only reads supported chat apps. ${readsNow(state.apps)}\n\nIt looks for token addresses and $TICKERS and drops the text straight away. Only the token is looked up online. Message text is never stored or sent.`}
           </Callout>
           <Button testID="open-access" title="Turn on notification access" icon="visibility" onPress={openAccess} />
           {restrictable ? (
@@ -192,7 +191,11 @@ export function AccessStep({ state }: { state: ListenerState }) {
 
 function GuideStep({ n, children }: { n: number; children: string }) {
   return (
-    <View style={{ flexDirection: 'row', gap: space.m }}>
+    <View
+      style={{ flexDirection: 'row', gap: space.m }}
+      accessible
+      accessibilityLabel={`Step ${n} of 3. ${children.replace('⋮', 'More options')}`}
+    >
       <View
         style={{
           alignItems: 'center',
@@ -213,7 +216,7 @@ function GuideStep({ n, children }: { n: number; children: string }) {
 /**
  * Android 13+ blocks notification access for apps installed from a downloaded APK until the user allows
  * "restricted settings" for that app. Steps and screenshot checked on Android 15 (API 35) on 11 Dec 2026 (CP4 4.2):
- * the switch says "Controlled by Restricted Setting" and tapping it shows "App was denied access".
+ * the switch says "Controlled by Restricted Setting" and tapping it shows "App was denied access". Picture retaken 14 Dec (C9).
  */
 export function RestrictedSettingsGuide({ onOpenAccess }: { onOpenAccess: () => void }) {
   // After App info, the next thing to do is the access switch, so that button takes the emphasis.
@@ -253,9 +256,11 @@ export function RestrictedSettingsGuide({ onOpenAccess }: { onOpenAccess: () => 
       />
       <Image
         source={require('@/assets/images/restricted-settings.png')}
-        style={{ alignSelf: 'center', borderRadius: radius.chip, height: (w * 500) / 540, width: w }}
+        style={{ alignSelf: 'center', borderRadius: radius.chip, height: (w * 800) / 1080, width: w }}
         resizeMode="contain"
-        accessibilityLabel="Screenshot: Heads Up's App info screen with the ⋮ menu open, showing Allow restricted settings."
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Screenshot of Heads Up's App info screen. The More options menu at the top right is open and shows Allow restricted settings."
       />
     </View>
   )

@@ -93,9 +93,10 @@ internal object Prefs {
     }.map { it.second }.distinct()
   }
 
+  /** Clear data. Keeps the allowlist: without it every supported app would be read again, also the muted ones. */
   fun clear(ctx: Context) {
     val settings = sp(ctx)
-    val edit = settings.edit().remove(K_SEEN).remove(K_ALLOWLIST).remove(K_WALLET).remove(K_PERSONALISE)
+    val edit = settings.edit().remove(K_SEEN).remove(K_WALLET).remove(K_PERSONALISE)
     settings.all.keys.filter { it.startsWith("preview:") }.forEach { edit.remove(it) }
     edit.apply()
   }

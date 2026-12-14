@@ -33,6 +33,17 @@ export function noChatApps(apps: { installed: boolean }[]): boolean {
   return apps.length > 0 && !apps.some((a) => a.installed)
 }
 
+/**
+ * Names the apps that will be read once access is on, before the user grants it. They start switched on, so the
+ * user has to see them here and not only in the next step.
+ */
+export function readsNow(apps: { label: string; installed: boolean; enabled: boolean }[]): string {
+  const on = [...new Set(apps.filter((a) => a.installed && a.enabled).map((a) => a.label))]
+  if (on.length === 0) return 'No chat app on this phone is switched on right now.'
+  const names = on.length === 1 ? on[0] : `${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}`
+  return `Switched on right now: ${names}. You can switch any of them off.`
+}
+
 export function setupProgress(s: { notifications: boolean; access: boolean; apps: boolean; noApps: boolean }): {
   done: number
   total: number

@@ -60,13 +60,13 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
    1. **Allow notifications.** Cards arrive as notifications.
    2. **Turn on notification access** and switch on Heads Up.
       - If you installed from a file, Android 13+ says **"App was denied access"** (a "restricted setting"). Tap **"Android says … Restricted setting?"** in the app: it shows the three steps (App info → ⋮ → **Allow restricted settings** → your PIN), with a button for each. `adb install` skips this step.
-   3. **Choose chat apps.** The defaults are fine; Messages is on.
+   3. **Review the chat apps.** The supported ones on the phone start switched on (on an emulator, Messages). Switch off any you don't want read.
    4. **Connect a wallet** (optional now; Watch will ask anyway).
    5. **Try it: Send test notification.** A message from "Alpha Calls (test)" mentions a real token (WIF). About a second later the **Heads Up card** appears under it, with no tap from you.
 3. **Tap the card**, then **Watch**. In Fake Wallet, confirm **Verification successful**, **https://heads-up-worker.msajefrin1.workers.dev** and **devnet** before authorizing and signing the test memo. Stop if any check fails. Heads Up shows **"Watching. Devnet confirmed the note."** and a link to the transaction on Solana Explorer, with the memo `headsup:watch:<mint>`.
 4. **Open Activity.** It lists every token seen (never the message) and every network request the app made: one card lookup, and the Watch calls to the Heads Up server and Solana devnet.
 
-To try a `$TICKER`, send a message such as `$BONK` from a chat app you switched on (Telegram, WhatsApp, Discord, Signal and others): you get a list of matches and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
+To try a `$TICKER`, send a message such as `$BONK` from a chat app that is switched on (Telegram, WhatsApp, Discord, Signal and others): you get a list of matches and choose one yourself. SMS won't work for this on Android 15: Google Messages notifications reach other apps with the text removed, and Home then explains that Android hides SMS text from other apps.
 
 On 13 December we installed the signed v1.2.1 APK from Downloads on an Android 15 emulator after clearing Heads Up and Fake Wallet data. Fake Wallet verified Heads Up and signed the Watch memo. The [devnet transaction finalized](https://explorer.solana.com/tx/3WgzQ7tSPRX38JCCvae5bmC8wVA6sn2SeXtGW4szCtXGSdwj4gJ9udPzzhvwdCNFT4UZphkxaYNibMUjXSCpERGb?cluster=devnet). [Test details](docs/checkpoints/CP8.md#verified-wallet-install)
 
@@ -89,7 +89,7 @@ Chat app notification ──► HeadsUpListener (Kotlin, on device, works with t
               [Details] [Watch]  →  card screen → Watch → wallet signs (Mobile Wallet Adapter)
 ```
 
-1. **Detect.** A Kotlin `NotificationListenerService` reads notifications only from the chat apps you switch on. It finds Solana addresses (base58 that decodes to 32 bytes) and `$TICKER`s, then drops the message text.
+1. **Detect.** A Kotlin `NotificationListenerService` reads notifications only from supported chat apps that are switched on in its list. It finds Solana addresses (base58 that decodes to 32 bytes) and `$TICKER`s, then drops the message text.
 2. **Look up.** Only the token string goes to the Heads Up Worker, which holds the CoinGecko key, calls CoinGecko and caches the card for an hour.
 3. **Notify.** Heads Up posts the facts as a notification. A `$TICKER` shared by several tokens gets a list of candidates, never a guess.
 4. **Watch.** The app asks the Worker to prepare a memo transaction, your wallet signs it through Mobile Wallet Adapter, the Worker checks its exact shape and adds the fee payer's signature, and the app sends it to devnet ([ADR-008](docs/DECISIONS.md)).
@@ -134,10 +134,10 @@ Every card is built from CoinGecko's onchain (GeckoTerminal) data. The API key l
 
 ## Privacy
 
-- Notifications are read **only from apps you switch on**. Banking and authenticator apps are never offered.
+- Notifications are read **only from supported chat apps**. They start switched on, Messages (SMS) included, and you can switch any of them off. Banking and authenticator apps are never offered.
 - Detection runs **on the phone**. Message text is never logged, stored or sent.
 - Card lookups send the detected token string and include a public wallet address only with holdings enabled and a connected wallet. Watch checks send the same fields in rotating batches. Watch and Exit use their own wallet approval flows.
-- **Activity** shows every request the app made, so you can check this yourself. **Clear data** deletes everything Heads Up stored.
+- **Activity** shows every request the app made, so you can check this yourself. **Clear data** deletes the tokens, the request log and the watch list.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md), also in the app under Settings → Privacy policy.
 

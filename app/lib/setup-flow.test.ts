@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { nextStep, noChatApps, notificationAnswer, setupProgress, TEST_NO_ANSWER, testResult } from './setup-flow'
+import {
+  nextStep,
+  noChatApps,
+  notificationAnswer,
+  readsNow,
+  setupProgress,
+  TEST_NO_ANSWER,
+  testResult,
+} from './setup-flow'
 
 describe('notificationAnswer', () => {
   it('lets the user try again after one refusal or after closing the question', () => {
@@ -35,6 +43,21 @@ describe('setup steps', () => {
     expect(nextStep({ ...s, apps: false })).toBe(3)
     expect(nextStep({ ...s, apps: false, noApps: true })).toBe(5)
     expect(nextStep(s)).toBe(5)
+  })
+})
+
+describe('readsNow', () => {
+  const app = (label: string, installed = true, enabled = true) => ({ label, installed, enabled })
+
+  it('names only the installed apps that are switched on', () => {
+    expect(
+      readsNow([app('Telegram'), app('WhatsApp'), app('Messages'), app('Slack', false), app('X', true, false)]),
+    ).toBe('Switched on right now: Telegram, WhatsApp and Messages. You can switch any of them off.')
+    expect(readsNow([app('Messages')])).toBe('Switched on right now: Messages. You can switch any of them off.')
+  })
+
+  it('says so when nothing would be read', () => {
+    expect(readsNow([app('Telegram', false), app('Messages', true, false)])).toContain('No chat app')
   })
 })
 

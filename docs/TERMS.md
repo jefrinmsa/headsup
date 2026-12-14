@@ -6,7 +6,7 @@ These terms apply to the Heads Up Android app and the Heads Up server it talks t
 
 ## What Heads Up is
 
-Heads Up spots Solana token addresses and `$TICKER`s in notifications from chat apps you switch on, and shows market facts about them from CoinGecko. It can record a Watch note on Solana devnet, re-check watched tokens and, if you choose, help you swap a token you hold on Solana Mainnet through Jupiter.
+Heads Up spots Solana token addresses and `$TICKER`s in notifications from supported chat apps switched on in its list, and shows market facts about them from CoinGecko. It can record a Watch note on Solana devnet, re-check watched tokens and, if you choose, help you swap a token you hold on Solana Mainnet through Jupiter.
 
 ## Facts, not advice
 

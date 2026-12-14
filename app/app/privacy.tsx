@@ -35,15 +35,21 @@ export default function PrivacyScreen() {
       <Section icon="visibility" title="What Heads Up reads">
         <P>
           With notification access on, Heads Up sees notifications from the supported chat apps that are switched on in
-          its list. They start switched on, and you can switch any of them off. On the phone, it looks for Solana token
-          addresses and $TICKERS in them. The message text is then dropped: it is never saved, logged, or sent anywhere.
+          its list. They start switched on, Messages (SMS) included, and you can switch any of them off. On the phone,
+          it looks for Solana token addresses and $TICKERS in them. The message text is then dropped: it is never saved,
+          logged, or sent anywhere.
         </P>
       </Section>
       <Section icon="smartphone" title="What is kept on your phone">
         <P>
           The token address or $TICKER, which app it came from, when, and whether a card was shown. A log of the
           app&apos;s network requests. Your watch list, the public facts of tokens you watch, and your settings.
-          Activity shows all of it; Clear data deletes it.
+          Activity shows the tokens and the requests.
+        </P>
+        <P>
+          Clear data in Activity deletes the tokens, requests and watch list, and stops sharing your holdings. It keeps
+          your chat app choices, so an app you switched off stays off. If backup is on for your phone, Android may
+          include this data in your own Google backup.
         </P>
       </Section>
       <Section icon="north_east" title="What is sent, and to whom">

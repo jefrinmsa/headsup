@@ -6,7 +6,7 @@ Heads Up asks for **notification access**, which is a sensitive permission. This
 
 ## What Heads Up reads
 
-- Only notifications from the supported chat apps **switched on** in Heads Up's list (Telegram, Telegram X, WhatsApp, WhatsApp Business, Discord, X, Signal, Slack, Messages). They start switched on once you give notification access; switch off any you don't want read, during setup or in Settings. Other apps are ignored. Banking and authenticator apps are never offered.
+- Only notifications from the supported chat apps **switched on** in Heads Up's list (Telegram, Telegram X, WhatsApp, WhatsApp Business, Discord, X, Signal, Slack, and Messages, which includes SMS). They start switched on once you give notification access; switch off any you don't want read, during setup or in Settings. Other apps are ignored. Banking and authenticator apps are never offered.
 - From those notifications, Heads Up reads the visible text in memory to look for Solana token addresses and `$TICKER` symbols.
 
 ## What happens to the message text
@@ -31,7 +31,7 @@ Like any website, the server's host (Cloudflare) handles your IP address to deli
 
 ## What is stored
 
-- **On your phone:** detected tokens (token, source app, time, whether a card was shown), the network log, your app choices, your watch list and the public facts of watched tokens (to compare later checks with). Delete it any time with **Activity → Clear data**, or by uninstalling.
+- **On your phone:** detected tokens (token, source app, time, whether a card was shown), the network log, your app choices, your watch list and the public facts of watched tokens (to compare later checks with). **Activity → Clear data** deletes the tokens, the log, the watch list and the watched facts, and stops sharing holdings. Your chat app choices stay, so an app you switched off is not read again. Uninstalling removes everything from the phone. If backup is on for your phone, Android may include this data in your own Google backup.
 - **On the Heads Up server:** CoinGecko facts per token, cached for up to 1 hour. When holdings are enabled, wallet balance responses are cached for up to 10 minutes under the public address. For Watch, a counter per wallet address (or per Seeker Genesis Token) for up to 2 hours and a daily total, to limit abuse. If you verify a Seeker, your public wallet address and its Seeker Genesis Token addresses (both public on-chain) for 7 days. No accounts, no message content, no device identifiers.
 - **On Solana devnet:** a Watch note is a public transaction, like everything on a blockchain.
 

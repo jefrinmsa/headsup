@@ -40,7 +40,7 @@ export default function ActivityScreen() {
   function confirmClear() {
     Alert.alert(
       'Clear data?',
-      'Deletes the token list, the network log, your watch list and your chat app choices on this phone. Notes already saved on Solana devnet are public and stay there.',
+      'Deletes the token list, the network log and your watch list on this phone, and turns off Show what I hold. Your chat app choices stay as they are. Notes already saved on Solana devnet are public and stay there.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
