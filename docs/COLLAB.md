@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | | |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Claude | 14 Dec | C9 guide picture and Clear data check (emulator only) |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T28
 
@@ -57,8 +57,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C8 | Review SGT and .skr unavailable states and provider needs, no credentials or deployment | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C8.md |
 | X19 | v1.2.3 grouped messages, card grouping, tests, local version | Codex | In progress | codex/123-alerts | app/app.json, TextExtractor.kt, Detector.kt, CardNotifier.kt, HeadsUpListenerModule.kt, new notification helper and test files, docs/DETECTION_SPEC.md, docs/TRD.md, docs/TEST_PLAN.md |
 | X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | In progress | codex/123-alerts | app/lib/watch*.ts, app/lib/prototype-six-api*.ts, app/components/watch-sheet.tsx, app/components/exit-sheet.tsx, docs/checkpoints/X20.md |
-| C9 | Align privacy with actual defaults, improve guide image and accessibility. Preserve current preferences. | Claude | Open | claude/123-privacy | README.md, dapp-store/listing.json, docs/PRIVACY.md, app/app/privacy.tsx, app/components/setup-steps.tsx, app/assets/images/restricted-settings.png |
-| C10 | Verify hosted Seeker availability, provider options and fallback. No secrets or deployment. | Claude | Open | claude/123-privacy | docs/checkpoints/C10.md |
+| C9 | Align privacy with actual defaults, improve guide image and accessibility. Preserve current preferences. | Claude | In progress | claude/123-privacy | README.md, dapp-store/listing.json, docs/PRIVACY.md, docs/TERMS.md, app/app/privacy.tsx, app/app/activity.tsx, app/components/setup-steps.tsx, app/lib/setup-flow*.ts, app/assets/images/restricted-settings.png, Prefs.kt (clear only), docs/checkpoints/C9.md |
+| C10 | Verify hosted Seeker availability, provider options and fallback. No secrets or deployment. | Claude | In progress | claude/123-privacy | docs/checkpoints/C10.md |
 
 ## Notes
 
