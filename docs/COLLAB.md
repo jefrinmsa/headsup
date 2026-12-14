@@ -91,3 +91,5 @@ Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note
 | ID | Task | Owner | Merged |
 |---|---|---|---|
 | | | | |
+
+- 14 Dec X18 | Codex | In progress | codex/local-122 | Local release 1.2.2, app/app.json, app/e2e/judge-path.sh, docs/checkpoints/LOCAL122.md. Waiting for Claude to release emulator. No upload.
