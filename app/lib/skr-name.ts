@@ -5,6 +5,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Platform } from 'react-native'
 import { AppConfig } from '@/constants/app-config'
 import { HeadsUpListener } from '@/modules/headsup-listener'
+import { withTimeout } from './with-timeout'
+
+/** Only a label: past this, the address alone is fine. */
+export const SKR_TIMEOUT_MS = 12_000
 
 export type SkrName = { domain: string; primary: boolean }
 
@@ -22,17 +26,20 @@ export function walletLabel(short: string, name: SkrName | null | undefined): st
 
 export async function fetchSkrName(
   wallet: string,
-  fetchFn: (url: string) => Promise<Response> = (u) => fetch(u),
+  fetchFn: (url: string, init: { signal: AbortSignal }) => Promise<Response> = (u, init) => fetch(u, init),
   log?: (status: number) => void,
 ): Promise<SkrName | null> {
   let status = 0
   try {
-    const res = await fetchFn(
-      `${AppConfig.workerUrl.replace(/\/$/, '')}/v1/skr/name?address=${encodeURIComponent(wallet)}`,
-    )
-    status = res.status
-    if (!res.ok) return null // no name service right now: the address alone is shown
-    return parseSkrName(await res.json())
+    return await withTimeout(SKR_TIMEOUT_MS, async (signal) => {
+      const res = await fetchFn(
+        `${AppConfig.workerUrl.replace(/\/$/, '')}/v1/skr/name?address=${encodeURIComponent(wallet)}`,
+        { signal },
+      )
+      status = res.status
+      if (!res.ok) return null // no name service right now: the address alone is shown
+      return parseSkrName(await res.json())
+    })
   } catch {
     return null
   } finally {

@@ -1,11 +1,12 @@
 import { toUint8Array } from 'js-base64'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   checkSeeker,
   currentStatus,
   seekerSummary,
   isOurPayload,
   SEEKER_MESSAGES,
+  SEEKER_TIMEOUT_MS,
   SeekerError,
   SIWS_DOMAIN,
   type SeekerDeps,
@@ -157,6 +158,19 @@ describe('checkSeeker (ADR-011)', () => {
       'rate_limited',
     )
     expect(await code(checkSeeker(WALLET, fake({ verify: { seeker: 'yes' } }).deps))).toBe('unexpected')
+  })
+
+  it('stops waiting when the connection stalls, so the button never spins forever', async () => {
+    vi.useFakeTimers()
+    try {
+      const { deps, signed } = fake({})
+      const result = code(checkSeeker(WALLET, { ...deps, fetch: () => new Promise<Response>(() => undefined) }))
+      await vi.advanceTimersByTimeAsync(SEEKER_TIMEOUT_MS)
+      expect(await result).toBe('network')
+      expect(signed).toHaveLength(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps no verdict words in its messages', () => {

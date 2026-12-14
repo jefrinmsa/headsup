@@ -8,6 +8,7 @@ import { AccessStep, AppsPicker, NotificationsStep, TestNotificationButton, Wall
 import { Button, Card, IconTile, Screen } from '@/components/ui'
 import { color, radius, space, type } from '@/constants/theme'
 import { activeSources, useListenerState } from '@/hooks/use-listener-state'
+import { nextStep, noChatApps, setupProgress } from '@/lib/setup-flow'
 import { setOnboarded } from '@/lib/storage'
 
 export default function OnboardingScreen() {
@@ -15,10 +16,11 @@ export default function OnboardingScreen() {
   const s = state.status
   const sources = activeSources(state.apps)
   const done = [!!s?.notificationsAllowed, !!s?.listenerEnabled, sources.length > 0]
-  const doneCount = done.filter(Boolean).length
   const ready = !!s && s.notificationsAllowed && s.listenerEnabled
   const [notificationsDone, accessDone, appsDone] = done
   const known = !!s
+  const noApps = noChatApps(state.apps)
+  const progress = setupProgress({ notifications: notificationsDone, access: accessDone, apps: appsDone, noApps })
 
   // When a required step turns done, bring the next one into view. Otherwise its button sits below the fold,
   // behind the sticky footer, and the screen looks finished. The first status only sets the baseline, so the
@@ -31,7 +33,7 @@ export default function OnboardingScreen() {
     const prev = before.current
     before.current = [notificationsDone, accessDone]
     if (!prev || !((notificationsDone && !prev[0]) || (accessDone && !prev[1]))) return
-    const next = !notificationsDone ? 1 : !accessDone ? 2 : !appsDone ? 3 : 5
+    const next = nextStep({ notifications: notificationsDone, access: accessDone, apps: appsDone, noApps })
     // Wait for the finished step to collapse so the measured positions are current.
     const id = setTimeout(() => {
       const y = stepY.current[next]
@@ -41,7 +43,7 @@ export default function OnboardingScreen() {
         .catch(() => undefined)
     }, 350)
     return () => clearTimeout(id)
-  }, [known, notificationsDone, accessDone, appsDone])
+  }, [known, notificationsDone, accessDone, appsDone, noApps])
   function recordStep(n: number, y: number) {
     stepY.current[n] = y
   }
@@ -107,13 +109,17 @@ export default function OnboardingScreen() {
         </View>
       </Card>
 
-      <View style={{ gap: space.s }} accessible accessibilityLabel={`${doneCount} of 3 setup steps done`}>
+      <View
+        style={{ gap: space.s }}
+        accessible
+        accessibilityLabel={`${progress.done} of ${progress.total} setup steps done`}
+      >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text style={[type.label, { marginLeft: space.xs }]}>Set up</Text>
-          <Text style={[type.label, { marginRight: space.xs }]}>{doneCount} of 3 done</Text>
+          <Text style={[type.label, { marginRight: space.xs }]}>{`${progress.done} of ${progress.total} done`}</Text>
         </View>
         <View style={styles.track}>
-          <View style={[styles.fill, { width: `${(doneCount / 3) * 100}%` }]} />
+          <View style={[styles.fill, { width: `${(progress.done / progress.total) * 100}%` }]} />
         </View>
       </View>
 
@@ -123,15 +129,16 @@ export default function OnboardingScreen() {
       <StepCard n={2} onY={recordStep} title="Notification access" done={done[1]}>
         <AccessStep state={state} />
       </StepCard>
-      <StepCard n={3} onY={recordStep} title="Chat apps" done={done[2]}>
+      <StepCard n={3} onY={recordStep} title="Chat apps" done={done[2]} optional={noApps}>
         <AppsPicker state={state} />
       </StepCard>
       <StepCard n={4} onY={recordStep} title="Wallet" optional>
         <WalletStep optionalNote />
       </StepCard>
-      <StepCard n={5} onY={recordStep} title="Try it" accent>
+      <StepCard n={5} onY={recordStep} title="Try it" accent optional>
         <Text style={type.subhead}>
           Sends a sample message from “Alpha Calls (test)” that mentions a token. A card should follow in a few seconds.
+          {ready ? ' No chat app or wallet needed.' : ' Works once steps 1 and 2 are done.'}
         </Text>
         <TestNotificationButton state={state} />
       </StepCard>

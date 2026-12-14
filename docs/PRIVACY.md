@@ -1,12 +1,12 @@
 # Heads Up: Privacy Policy
 
-*Last updated: 12 Dec 2026 · applies to version 1.1.0 and later*
+*Last updated: 14 Dec 2026 · applies to version 1.1.0 and later*
 
 Heads Up asks for **notification access**, which is a sensitive permission. This page explains exactly what it does with it. The same policy is in the app under **Settings → Privacy policy**.
 
 ## What Heads Up reads
 
-- Only notifications from the chat apps **you switch on** in Heads Up (Telegram, Telegram X, WhatsApp, WhatsApp Business, Discord, X, Signal, Slack, Messages). Other apps are ignored. Banking and authenticator apps are never offered.
+- Only notifications from the supported chat apps **switched on** in Heads Up's list (Telegram, Telegram X, WhatsApp, WhatsApp Business, Discord, X, Signal, Slack, Messages). They start switched on once you give notification access; switch off any you don't want read, during setup or in Settings. Other apps are ignored. Banking and authenticator apps are never offered.
 - From those notifications, Heads Up reads the visible text in memory to look for Solana token addresses and `$TICKER` symbols.
 
 ## What happens to the message text

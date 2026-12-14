@@ -34,9 +34,9 @@ export default function PrivacyScreen() {
       </View>
       <Section icon="visibility" title="What Heads Up reads">
         <P>
-          With notification access on, Heads Up sees notifications from the chat apps you switch on. On the phone, it
-          looks for Solana token addresses and $TICKERS in them. The message text is then dropped: it is never saved,
-          logged, or sent anywhere.
+          With notification access on, Heads Up sees notifications from the supported chat apps that are switched on in
+          its list. They start switched on, and you can switch any of them off. On the phone, it looks for Solana token
+          addresses and $TICKERS in them. The message text is then dropped: it is never saved, logged, or sent anywhere.
         </P>
       </Section>
       <Section icon="smartphone" title="What is kept on your phone">

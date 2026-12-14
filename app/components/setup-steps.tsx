@@ -2,12 +2,32 @@
 // one action that changes it. Plain words only: say what is off, what that means, and how to fix it.
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Image, PermissionsAndroid, Platform, Pressable, Switch, Text, useWindowDimensions, View } from 'react-native'
+import {
+  AppState,
+  Image,
+  Linking,
+  PermissionsAndroid,
+  Platform,
+  Pressable,
+  Switch,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { Icon } from '@/components/icon'
 import { Button, Callout, haptic, Row, StatusRow } from '@/components/ui'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { color, radius, space, type } from '@/constants/theme'
 import { type ListenerState } from '@/hooks/use-listener-state'
+import {
+  ANDROID_13,
+  type NotificationAnswer,
+  notificationAnswer,
+  TEST_CARD_WAIT_MS,
+  TEST_NO_ANSWER,
+  type TestNote,
+  testResult,
+} from '@/lib/setup-flow'
 import { walletErrorCode, WATCH_MESSAGES } from '@/lib/watch'
 import { type ChatApp, HeadsUpListener } from '@/modules/headsup-listener'
 import { ellipsify } from '@/utils/ellipsify'
@@ -15,18 +35,42 @@ import { useSkrName, walletLabel } from '@/lib/skr-name'
 
 export const TEST_MINT = 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm'
 
-/** FR-C6: Android 13+ asks at runtime; after two refusals only the app's Settings page can change it. */
-export async function requestNotifications(): Promise<void> {
-  if (Platform.OS !== 'android') return
-  if (Platform.Version >= 33) {
-    const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
-    if (res === PermissionsAndroid.RESULTS.GRANTED) return
+/** Heads Up's own notification settings; App info if a phone maker removed that screen. */
+async function openNotificationSettings(): Promise<void> {
+  try {
+    await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+      { key: 'android.provider.extra.APP_PACKAGE', value: 'com.headsup.seeker' },
+    ])
+  } catch {
+    HeadsUpListener.openAppDetailsSettings()
   }
-  HeadsUpListener.openAppDetailsSettings()
+}
+
+/**
+ * FR-C6: Android 13+ asks at runtime. A refusal stays on this screen; once Android stops asking, the step
+ * offers its settings instead of jumping there. Older versions have no question, so settings open directly.
+ */
+export async function requestNotifications(before: NotificationAnswer | null): Promise<NotificationAnswer | null> {
+  if (Platform.OS !== 'android') return null
+  if (Platform.Version < ANDROID_13) {
+    await openNotificationSettings()
+    return null
+  }
+  const asked = Date.now()
+  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+  return notificationAnswer(result, Date.now() - asked, before)
 }
 
 export function NotificationsStep({ state }: { state: ListenerState }) {
   const s = state.status
+  const [answer, setAnswer] = useState<NotificationAnswer | null>(null)
+  const blocked = answer === 'blocked'
+
+  async function ask() {
+    setAnswer(await requestNotifications(answer))
+    await state.refresh()
+  }
+
   return (
     <StatusRow
       testID="notifications-status"
@@ -40,16 +84,21 @@ export function NotificationsStep({ state }: { state: ListenerState }) {
       }
     >
       {s && !s.notificationsAllowed ? (
-        <Button
-          testID="allow-notifications"
-          title="Allow notifications"
-          icon="notifications_active"
-          onPress={() =>
-            requestNotifications()
-              .then(state.refresh)
-              .catch(() => undefined)
-          }
-        />
+        <>
+          {answer === 'declined' || blocked ? (
+            <Callout tone="attention" live="polite" testID="notifications-answer">
+              {blocked
+                ? 'Android may not ask again. Switch notifications on for Heads Up in its settings.'
+                : 'Not allowed for now. You can tap the button again whenever you want cards.'}
+            </Callout>
+          ) : null}
+          <Button
+            testID="allow-notifications"
+            title={blocked ? 'Open notification settings' : 'Allow notifications'}
+            icon={blocked ? 'open_in_new' : 'notifications_active'}
+            onPress={() => (blocked ? openNotificationSettings() : ask()).catch(() => undefined)}
+          />
+        </>
       ) : null}
     </StatusRow>
   )
@@ -58,52 +107,83 @@ export function NotificationsStep({ state }: { state: ListenerState }) {
 export function AccessStep({ state }: { state: ListenerState }) {
   const s = state.status
   const [guide, setGuide] = useState(false)
+  // Back from Android's screen with access still off: show the way out at once instead of behind a link.
+  const [stillOff, setStillOff] = useState(false)
+  const tried = useRef(false)
+  const restrictable = !!s && s.sdkInt >= ANDROID_13
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next !== 'active' || !tried.current) return
+      tried.current = false
+      HeadsUpListener.getStatus()
+        .then((now) => setStillOff(!now.listenerEnabled))
+        .catch(() => undefined)
+    })
+    return () => sub.remove()
+  }, [])
+
+  function openAccess() {
+    tried.current = true
+    HeadsUpListener.openNotificationAccessSettings()
+  }
+
   return (
     <StatusRow
       testID="listener-status"
       state={!s ? 'checking' : s.listenerEnabled ? 'ok' : 'todo'}
       text={s?.listenerEnabled ? 'Notification access on' : 'Notification access is off'}
       detail={
-        s && !s.listenerEnabled
+        s && !s.listenerEnabled && !stillOff
           ? 'Heads Up needs to read notifications from your chat apps to spot token addresses and $TICKERS. Turn on "Heads Up" on the next screen.'
           : undefined
       }
     >
-      {s && !s.listenerEnabled ? (
+      {s && !s.listenerEnabled && stillOff && restrictable ? (
+        <>
+          <Callout
+            tone="attention"
+            title="Android says “App was denied access”?"
+            testID="access-still-off"
+            live="polite"
+          >
+            Allow it once with the steps below. If you only closed the screen, skip to “Turn on notification access”.
+          </Callout>
+          <RestrictedSettingsGuide onOpenAccess={openAccess} />
+        </>
+      ) : s && !s.listenerEnabled ? (
         <>
           <Callout tone="positive" icon="lock" title="Before you switch it on" testID="access-privacy">
             Android will warn that Heads Up can read all your notifications, including messages. Heads Up only reads the
-            chat apps you pick, looks for token addresses and $TICKERS, and drops the text straight away. Only the token
-            is looked up online. Message text is never stored or sent.
+            chat apps switched on in its list, looks for token addresses and $TICKERS, and drops the text straight away.
+            Only the token is looked up online. Message text is never stored or sent.
           </Callout>
-          <Button
-            testID="open-access"
-            title="Turn on notification access"
-            icon="visibility"
-            onPress={() => HeadsUpListener.openNotificationAccessSettings()}
-          />
-          <Pressable
-            onPress={() => setGuide((g) => !g)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: guide }}
-            testID="restricted-guide-toggle"
-            android_ripple={{ color: color.ripple }}
-            style={{
-              alignItems: 'center',
-              borderRadius: radius.control,
-              flexDirection: 'row',
-              gap: space.s,
-              minHeight: 48,
-              paddingHorizontal: space.xs,
-            }}
-          >
-            <Icon name="help" size={20} color={color.accent} />
-            <Text style={[type.callout, { color: color.accent, flex: 1, fontWeight: '600' }]}>
-              Android says “App was denied access” or “Restricted setting”?
-            </Text>
-            <Icon name={guide ? 'expand_less' : 'expand_more'} size={22} color={color.accent} />
-          </Pressable>
-          {guide ? <RestrictedSettingsGuide /> : null}
+          <Button testID="open-access" title="Turn on notification access" icon="visibility" onPress={openAccess} />
+          {restrictable ? (
+            <Pressable
+              onPress={() => setGuide((g) => !g)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: guide }}
+              testID="restricted-guide-toggle"
+              android_ripple={{ color: color.ripple }}
+              style={{
+                alignItems: 'center',
+                borderRadius: radius.control,
+                flexDirection: 'row',
+                gap: space.s,
+                minHeight: 48,
+                paddingHorizontal: space.xs,
+              }}
+            >
+              <Icon name="help" size={20} color={color.accent} />
+              <Text style={[type.callout, { color: color.accent, flex: 1, fontWeight: '600' }]}>
+                Android says “App was denied access” or “Restricted setting”?
+              </Text>
+              <Icon name={guide ? 'expand_less' : 'expand_more'} size={22} color={color.accent} />
+            </Pressable>
+          ) : null}
+          {restrictable && guide ? <RestrictedSettingsGuide onOpenAccess={openAccess} /> : null}
         </>
       ) : null}
     </StatusRow>
@@ -135,9 +215,11 @@ function GuideStep({ n, children }: { n: number; children: string }) {
  * "restricted settings" for that app. Steps and screenshot checked on Android 15 (API 35) on 11 Dec 2026 (CP4 4.2):
  * the switch says "Controlled by Restricted Setting" and tapping it shows "App was denied access".
  */
-export function RestrictedSettingsGuide() {
+export function RestrictedSettingsGuide({ onOpenAccess }: { onOpenAccess: () => void }) {
+  // After App info, the next thing to do is the access switch, so that button takes the emphasis.
+  const [infoOpened, setInfoOpened] = useState(false)
   // Explicit size: width '100%' + aspectRatio overflowed the card on Android (seen in CP4 4.2).
-  const w = Math.min(useWindowDimensions().width - 2 * 16 - 2 * 16, 420)
+  const w = Math.min(useWindowDimensions().width - 6 * 16, 420)
   return (
     <View
       style={{ backgroundColor: color.canvas, borderRadius: radius.control, gap: space.m, padding: space.l }}
@@ -152,24 +234,28 @@ export function RestrictedSettingsGuide() {
         Tap ⋮ (top right), then “Allow restricted settings”, and confirm with your screen lock.
       </GuideStep>
       <GuideStep n={3}>Come back here, tap “Turn on notification access” below and switch it on.</GuideStep>
+      {/* Buttons sit above the screenshot so both stay in view when the user comes back from App info. */}
+      <Button
+        kind={infoOpened ? 'tonal' : 'filled'}
+        title="Open app info"
+        icon="open_in_new"
+        onPress={() => {
+          setInfoOpened(true)
+          HeadsUpListener.openAppDetailsSettings()
+        }}
+      />
+      <Button
+        testID="open-access-after-guide"
+        kind={infoOpened ? 'filled' : 'tonal'}
+        title="Turn on notification access"
+        icon="visibility"
+        onPress={onOpenAccess}
+      />
       <Image
         source={require('@/assets/images/restricted-settings.png')}
         style={{ alignSelf: 'center', borderRadius: radius.chip, height: (w * 500) / 540, width: w }}
         resizeMode="contain"
         accessibilityLabel="Screenshot: Heads Up's App info screen with the ⋮ menu open, showing Allow restricted settings."
-      />
-      <Button
-        kind="tonal"
-        title="Open app info"
-        icon="open_in_new"
-        onPress={() => HeadsUpListener.openAppDetailsSettings()}
-      />
-      {/* Repeated here: after App info, the user lands back on this guide with the first button scrolled away (CP4 4.1). */}
-      <Button
-        testID="open-access-after-guide"
-        title="Turn on notification access"
-        icon="visibility"
-        onPress={() => HeadsUpListener.openNotificationAccessSettings()}
       />
     </View>
   )
@@ -204,7 +290,7 @@ export function AppsPicker({ state, flat }: { state: ListenerState; flat?: boole
           detail={
             installed.length === 0
               ? 'You can still try Heads Up with a test notification, or install Telegram, WhatsApp, Discord, Signal or Slack.'
-              : 'Heads Up reads only the apps you switch on here. Everything else is ignored.'
+              : "Heads Up reads only the apps switched on here. Switch off any you don't want it to read."
           }
         />
       )}
@@ -265,29 +351,31 @@ export function TestNotificationButton({
   state: ListenerState
   kind?: 'filled' | 'tonal'
 }) {
-  const [msg, setMsg] = useState<{ text: string; tone: 'neutral' | 'positive' | 'attention' } | null>(null)
+  const [msg, setMsg] = useState<TestNote | null>(null)
   const [ready, setReady] = useState(false)
   const sentAt = useRef(0)
+  const waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     if (Platform.OS !== 'android') return
     const sub = HeadsUpListener.onCard((c) => {
       if (c.token !== TEST_MINT || Date.now() - sentAt.current > 60_000) return
-      setReady(true)
-      haptic('success')
-      setMsg({
-        tone: 'positive',
-        text: c.notified
-          ? `Card ready in ${(c.cardLatencyMs / 1000).toFixed(1)} s. Check your notifications, or open it here.`
-          : 'Card ready. Notifications are off, so open it here.',
-      })
+      clearTimeout(waiting.current)
+      const r = testResult(c)
+      setReady(r.open)
+      haptic(r.note.tone === 'positive' ? 'success' : 'warning')
+      setMsg(r.note)
     })
-    return () => sub.remove()
+    return () => {
+      clearTimeout(waiting.current)
+      sub.remove()
+    }
   }, [])
 
   async function send() {
     const s = state.status ?? (await HeadsUpListener.getStatus())
     setReady(false)
+    clearTimeout(waiting.current)
     if (!s.notificationsAllowed)
       return setMsg({
         tone: 'attention',
@@ -300,6 +388,7 @@ export function TestNotificationButton({
       })
     sentAt.current = Date.now()
     const posted = await HeadsUpListener.postTestNotification()
+    if (posted) waiting.current = setTimeout(() => setMsg(TEST_NO_ANSWER), TEST_CARD_WAIT_MS)
     setMsg(
       posted
         ? {
@@ -366,10 +455,10 @@ export function WalletStep({ optionalNote }: { optionalNote?: boolean }) {
       text={account ? `Wallet connected: ${walletLabel(ellipsify(account.address, 4), skr)}` : 'Wallet not connected'}
       detail={
         account
-          ? 'Used only to sign Watch notes on Solana devnet. Heads Up never moves your funds.'
+          ? 'Signs Watch notes on Solana devnet and, only if you approve it, an Exit swap. Your public address is sent to the Heads Up server to look up your .skr name.'
           : optionalNote
-            ? 'Optional. Needed only for Watch, which saves a note on Solana devnet. You can connect later.'
-            : 'Needed only for Watch.'
+            ? 'Cards work without it. Needed for Watch, a public note on Solana devnet, and Exit. You can connect later.'
+            : 'Needed for Watch and Exit. Cards work without it.'
       }
     >
       {account ? (
