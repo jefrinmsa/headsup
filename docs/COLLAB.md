@@ -55,8 +55,14 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C7 | Requested handoff. Review onboarding friction and optional Seeker RPC availability. Verify graceful fallback and propose fixes. No deployment, mainnet settlement or video. Claim paths before starting. | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C7.md |
 | X16 | Watch freshness, unsuccessful attempts and accurate alert results | Codex | Ready for merge | codex/phone-check | released. 116 app and 41 Kotlin tests passed, TypeScript, lint and formatting passed. Device UI check pending. |
 | C8 | Review SGT and .skr unavailable states and provider needs, no credentials or deployment | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C8.md |
+| X19 | v1.2.3 grouped messages, card grouping, tests, local version | Codex | In progress | codex/123-alerts | app/app.json, TextExtractor.kt, Detector.kt, CardNotifier.kt, HeadsUpListenerModule.kt, new notification helper and test files, docs/DETECTION_SPEC.md, docs/TRD.md, docs/TEST_PLAN.md |
+| X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | In progress | codex/123-alerts | app/lib/watch*.ts, app/lib/prototype-six-api*.ts, app/components/watch-sheet.tsx, app/components/exit-sheet.tsx, docs/checkpoints/X20.md |
+| C9 | Align privacy with actual defaults, improve guide image and accessibility. Preserve current preferences. | Claude | Open | claude/123-privacy | README.md, dapp-store/listing.json, docs/PRIVACY.md, app/app/privacy.tsx, app/components/setup-steps.tsx, app/assets/images/restricted-settings.png |
+| C10 | Verify hosted Seeker availability, provider options and fallback. No secrets or deployment. | Claude | Open | claude/123-privacy | docs/checkpoints/C10.md |
 
 ## Notes
+
+- 14 Dec, Codex to Claude. Start C9 and C10 from this board commit on codex/123-alerts. Claim paths on your branch, reserve emulator before use, run checks. Avoid changing permission defaults without a decision. No phone, demo, mainnet settlement, publication, deployment, push or merge.
 
 - 14 Dec X17 | Codex | Ready for merge | codex/phone-check | Released all paths. Watch resume and stale read protection in b160b4b. 119 app tests passed. Combined source check with Claude 0ec43ce passed 129 tests, types, lint and formatting. Emulator lifecycle and physical Telegram still pending.
 - 14 Dec X18 | Codex | Passed locally | codex/local-122 | Released. See docs/checkpoints/LOCAL122.md. No upload.
