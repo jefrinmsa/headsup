@@ -20,6 +20,8 @@ In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android l
 
 - Hidden-preview trial, $JTO. Telegram posted at 22:00:11 IST. At 22:06:07 Android showed no matching Heads Up enqueue or active card (1146273), and the listener was bound. Consistent with suppression. Preview state and delivery of the test message need tester confirmation. No message contents inspected.
 
+- Preview-on control, $JTO. Tester restored previews, resent the message and saw only Telegram. OnePlus absent from ADB at recheck. Grouped alerts, Recent Tokens and Android posting records remain unchecked for this attempt. Preview comparison inconclusive.
+
 ## Test procedure
 
 Use a dedicated conversation with previews enabled and a second account. Keep Telegram in the background. No USB is needed to see the two notifications. Record only pass/fail, approximate delay and whether a picker or card appeared. Avoid personal chat content and screenshots.
