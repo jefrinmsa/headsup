@@ -13,7 +13,7 @@ In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android l
 
 - Duplicate USDC retest. The tester saw only Telegram after resending the address. Android recorded Telegram notification activity at 21:43:16, with the USDC card enqueue count unchanged at one (21:42:02). Listener bound at recheck. No repeat alert observed within the cooldown. Expiry of the full hour was not tested.
 
-- Ticker trials. No new Heads Up post followed the $WIF trial at 21:45:30. In the $BONK retest, Telegram activity at 21:47:34.204 was followed by the matching ticker notification ID 35291374 at 21:47:36.835, distinct from the BONK mint card ID 546878531. Posting confirmed. Picker content and cause of the earlier miss remain unverified. Both the ticker and chat state differed.
+- Ticker trials. No new Heads Up post followed the $WIF trial at 21:45:30. In the $BONK retest, Telegram activity at 21:47:34.204 was followed by the matching ticker notification ID 35291374 at 21:47:36.835, distinct from the BONK mint card ID 546878531. The hosted Worker returned two candidates. The tester confirmed both choices in Recent Tokens. Ambiguous ticker selection passed for $BONK. The earlier $WIF miss remains unexplained because both the ticker and chat state differed.
 
 ## Test procedure
 
