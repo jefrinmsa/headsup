@@ -136,8 +136,16 @@ if has 'text="App was denied access"'; then
   ftap 'resource-id="open-access-after-guide"'; waitfor 'text="Allow notification access"' 10
   tap 'text="Allow notification access"'
 fi
-waitfor 'Read your notifications' 10; tap 'text="Allow"'; sleep 1; $A shell input keyevent BACK
-waitfor 'Notification access on' 10; t "notification access on"
+waitfor 'Read your notifications' 15 && tap 'text="Allow"' || exit 1
+sleep 1; $A shell input keyevent BACK
+# The granted row can scroll off screen. Assert the Android grant and live binding.
+listener_ready() {
+  $A shell settings get secure enabled_notification_listeners | grep -Fq "$PKG/com.headsup.listener.HeadsUpListenerService" &&
+    $A shell dumpsys activity services "$PKG" | grep -q 'ServiceRecord.*com.headsup.listener.HeadsUpListenerService'
+}
+for _ in $(seq 1 15); do listener_ready && break; sleep 1; done
+listener_ready || { t "Notification listener not enabled and bound"; exit 1; }
+t "notification access on (Android grant and listener binding)"
 ftap 'text="Send test notification"' || exit 1; t "test notification sent"
 waitfor 'Card ready' 20 || exit 1
 t "FIRST CARD READY"
