@@ -18,6 +18,8 @@ In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android l
 - $WIF retry after the requested Recents removal. The tester saw only Telegram. USB debugging was unauthorized and the phone then disconnected. After reconnection, Android showed the $WIF retry posted at 21:52:17.225 (1158416). The first trial remains unexplained.
 - Background $POPCAT trial. Telegram activity at 21:55:19.694, matching post at 21:55:21.158 (-43865847). At recheck, Heads Up was absent from Recents, its listener was bound and both ticker IDs were active on the high-importance cards channel. Android grouped the alerts under ranker_group. The tester saw the cards after expanding the group. Android logged visible events for both $WIF and $POPCAT at 21:58:02. Grouped notification access passed. A separate arrival banner was not observed.
 
+- Hidden-preview trial, $JTO. Telegram posted at 22:00:11 IST. At 22:06:07 Android showed no matching Heads Up enqueue or active card (1146273), and the listener was bound. Consistent with suppression. Preview state and delivery of the test message need tester confirmation. No message contents inspected.
+
 ## Test procedure
 
 Use a dedicated conversation with previews enabled and a second account. Keep Telegram in the background. No USB is needed to see the two notifications. Record only pass/fail, approximate delay and whether a picker or card appeared. Avoid personal chat content and screenshots.
