@@ -9,13 +9,23 @@ export const TEST_CARD_WAIT_MS = 20_000
 
 export type NotificationAnswer = 'granted' | 'declined' | 'blocked'
 
+/** An answer faster than this came from Android itself, without showing the question. */
+export const SILENT_ANSWER_MS = 800
+
 /**
- * What the user answered. `declined`: Android will ask again, so stay here. `blocked`: Android no longer shows
- * the question, so only its settings can change it.
+ * What the user answered. `declined`: Android can ask again, so stay here. `blocked`: Android no longer shows
+ * the question, so its settings are the way on.
+ * React Native also reports "never_ask_again" when the user closes the question with Back, although Android will
+ * show it again. So it counts as blocked only when no question was shown, or when it comes a second time.
  */
-export function notificationAnswer(result: string): NotificationAnswer {
+export function notificationAnswer(
+  result: string,
+  tookMs: number,
+  before: NotificationAnswer | null,
+): NotificationAnswer {
   if (result === 'granted') return 'granted'
-  return result === 'never_ask_again' ? 'blocked' : 'declined'
+  if (result !== 'never_ask_again') return 'declined'
+  return tookMs < SILENT_ANSWER_MS || before === 'declined' ? 'blocked' : 'declined'
 }
 
 /** The apps step can't be done on a phone with no supported chat app; it must not hold up setup. */

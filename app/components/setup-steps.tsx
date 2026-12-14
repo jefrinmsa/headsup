@@ -50,13 +50,15 @@ async function openNotificationSettings(): Promise<void> {
  * FR-C6: Android 13+ asks at runtime. A refusal stays on this screen; once Android stops asking, the step
  * offers its settings instead of jumping there. Older versions have no question, so settings open directly.
  */
-export async function requestNotifications(): Promise<NotificationAnswer | null> {
+export async function requestNotifications(before: NotificationAnswer | null): Promise<NotificationAnswer | null> {
   if (Platform.OS !== 'android') return null
   if (Platform.Version < ANDROID_13) {
     await openNotificationSettings()
     return null
   }
-  return notificationAnswer(await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS))
+  const asked = Date.now()
+  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+  return notificationAnswer(result, Date.now() - asked, before)
 }
 
 export function NotificationsStep({ state }: { state: ListenerState }) {
@@ -65,7 +67,7 @@ export function NotificationsStep({ state }: { state: ListenerState }) {
   const blocked = answer === 'blocked'
 
   async function ask() {
-    setAnswer(await requestNotifications())
+    setAnswer(await requestNotifications(answer))
     await state.refresh()
   }
 
@@ -86,7 +88,7 @@ export function NotificationsStep({ state }: { state: ListenerState }) {
           {answer === 'declined' || blocked ? (
             <Callout tone="attention" live="polite" testID="notifications-answer">
               {blocked
-                ? 'Android no longer shows the question. Switch notifications on for Heads Up in its settings.'
+                ? 'Android may not ask again. Switch notifications on for Heads Up in its settings.'
                 : 'Not allowed for now. You can tap the button again whenever you want cards.'}
             </Callout>
           ) : null}
@@ -217,7 +219,7 @@ export function RestrictedSettingsGuide({ onOpenAccess }: { onOpenAccess: () => 
   // After App info, the next thing to do is the access switch, so that button takes the emphasis.
   const [infoOpened, setInfoOpened] = useState(false)
   // Explicit size: width '100%' + aspectRatio overflowed the card on Android (seen in CP4 4.2).
-  const w = Math.min(useWindowDimensions().width - 2 * 16 - 2 * 16, 420)
+  const w = Math.min(useWindowDimensions().width - 6 * 16, 420)
   return (
     <View
       style={{ backgroundColor: color.canvas, borderRadius: radius.control, gap: space.m, padding: space.l }}
@@ -455,7 +457,7 @@ export function WalletStep({ optionalNote }: { optionalNote?: boolean }) {
         account
           ? 'Signs Watch notes on Solana devnet and, only if you approve it, an Exit swap. Your public address is sent to the Heads Up server to look up your .skr name.'
           : optionalNote
-            ? 'Optional. Cards work without it. Needed for Watch, a public note on Solana devnet, and Exit. You can connect later.'
+            ? 'Cards work without it. Needed for Watch, a public note on Solana devnet, and Exit. You can connect later.'
             : 'Needed for Watch and Exit. Cards work without it.'
       }
     >

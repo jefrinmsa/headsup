@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { nextStep, noChatApps, notificationAnswer, setupProgress, TEST_NO_ANSWER, testResult } from './setup-flow'
 
 describe('notificationAnswer', () => {
-  it('only treats "never ask again" as blocked, so one refusal does not open Settings', () => {
-    expect(notificationAnswer('granted')).toBe('granted')
-    expect(notificationAnswer('denied')).toBe('declined')
-    expect(notificationAnswer('never_ask_again')).toBe('blocked')
+  it('lets the user try again after one refusal or after closing the question', () => {
+    expect(notificationAnswer('granted', 2000, null)).toBe('granted')
+    expect(notificationAnswer('denied', 2000, null)).toBe('declined')
+    expect(notificationAnswer('never_ask_again', 2000, null)).toBe('declined')
+  })
+
+  it('is blocked when Android answers without asking, or says so twice', () => {
+    expect(notificationAnswer('never_ask_again', 60, null)).toBe('blocked')
+    expect(notificationAnswer('never_ask_again', 2000, 'declined')).toBe('blocked')
   })
 })
 
