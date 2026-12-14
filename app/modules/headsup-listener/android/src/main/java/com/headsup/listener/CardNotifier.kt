@@ -14,6 +14,43 @@ import androidx.core.app.NotificationManagerCompat
 /** FR-C3–C5: posts the card notification. Deep links: headsup://card/<token>[?action=watch|exit]. */
 internal object CardNotifier {
   const val CHANNEL_ID = "cards"
+  private const val GROUP = "com.headsup.seeker.token_cards"
+  private const val SUMMARY = "token_summary"
+
+  fun isChild(sbn: android.service.notification.StatusBarNotification): Boolean =
+    sbn.tag == null && sbn.notification.group == GROUP
+
+  /** A silent summary leaves alerting to each child and respects the user's channel settings. */
+  fun refreshGroup(ctx: Context) {
+    if (Build.VERSION.SDK_INT < 24) return
+    try {
+      val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+      val active = nm.activeNotifications
+      val group = CardGroup(active.count(::isChild), active.any { it.tag == SUMMARY })
+      val title = group.title
+      if (title == null) {
+        if (group.summaryExists) nm.cancel(SUMMARY, 0)
+        return
+      }
+      val builder = NotificationCompat.Builder(ctx, CHANNEL_ID)
+        .setSmallIcon(R.drawable.headsup_ic_card)
+        .setGroup(GROUP)
+        .setGroupSummary(true)
+        .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+        .setOnlyAlertOnce(true)
+        .setContentTitle(title)
+        .setContentText("Expand to review each token")
+        .setSubText(CardTextBuilder.ATTRIBUTION)
+        .setNumber(group.count)
+      ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+        builder.setContentIntent(PendingIntent.getActivity(ctx, 0, it,
+          PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+      }
+      nm.notify(SUMMARY, 0, builder.build())
+    } catch (_: SecurityException) {
+      // Permission was revoked during the update. Do not retry or change notification settings.
+    }
+  }
 
   fun ensureChannel(ctx: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -64,6 +101,9 @@ internal object CardNotifier {
       .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
       .setWhen(System.currentTimeMillis())
       .setShowWhen(true)
+    if (Build.VERSION.SDK_INT >= 24) {
+      builder.setGroup(GROUP).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+    }
     if (result is CardResult.Card) {
       builder.addAction(0, "Details", open(ctx, deepLink(token)))
       builder.addAction(0, "Watch", open(ctx, deepLink(token, "watch")))

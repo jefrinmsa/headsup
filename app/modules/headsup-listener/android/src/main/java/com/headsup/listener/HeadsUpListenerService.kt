@@ -53,6 +53,7 @@ class HeadsUpListenerService : NotificationListenerService() {
 
   override fun onListenerConnected() {
     MentionBus.listenerConnected = true
+    syncCardGroup()
     debugLog { "listener connected" }
   }
 
@@ -62,6 +63,17 @@ class HeadsUpListenerService : NotificationListenerService() {
     requestRebind(ComponentName(this, HeadsUpListenerService::class.java))
   }
 
+  private val syncCards = Runnable { CardNotifier.refreshGroup(this) }
+
+  private fun syncCardGroup() {
+    handler.removeCallbacks(syncCards)
+    handler.postDelayed(syncCards, 250)
+  }
+
+  override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+    if (sbn != null && sbn.packageName == packageName && CardNotifier.isChild(sbn)) syncCardGroup()
+  }
+
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     try {
       if (sbn == null) return
@@ -69,7 +81,10 @@ class HeadsUpListenerService : NotificationListenerService() {
       val pkg = sbn.packageName ?: return
       val extras = sbn.notification?.extras ?: return
       val isTest = pkg == packageName && extras.getBoolean(EXTRA_TEST, false)
-      if (pkg == packageName && !isTest) return
+      if (pkg == packageName && !isTest) {
+        if (CardNotifier.isChild(sbn)) syncCardGroup()
+        return
+      }
       if (!isTest && !Prefs.isSourceAllowed(this, pkg)) return
 
       // The only use of the text: detect, then let it go out of scope. Never log or store it.

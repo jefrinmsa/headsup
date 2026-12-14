@@ -27,7 +27,7 @@ Requirement IDs are referenced by tasks in [IMPLEMENTATION_PLAN.md](IMPLEMENTATI
 |---|---|---|
 | FR-L1 | P0 | Declare `HeadsUpListenerService` extending `NotificationListenerService` in the module manifest, with `android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"`, `android:exported="true"` and an intent filter for `android.service.notification.NotificationListenerService`. |
 | FR-L2 | P0 | In `onNotificationPosted`, ignore notifications whose package isn't in the allowlist. Ignore Heads Up's own notifications, except the test notification, which carries extra `headsup_test=true`. In debug builds also accept `com.android.shell` (for `adb shell cmd notification post`). |
-| FR-L3 | P0 | Extract text from `EXTRA_TITLE`, `EXTRA_TEXT`, `EXTRA_BIG_TEXT`, `EXTRA_TEXT_LINES` and each `EXTRA_MESSAGES` bundle's `text`. The title is used only for detection and never stored. |
+| FR-L3 | P0 | Use only the newest structured `EXTRA_MESSAGES` preview, even when empty. Without structured messages use title, text, big text and text lines. The title is used only for detection and never stored. |
 | FR-L4 | P0 | Run the `Detector` ([DETECTION_SPEC](DETECTION_SPEC.md)), then drop all text references before any I/O. |
 | FR-L5 | P0 | Dedupe: emit a token at most once per 60 minutes, across all apps. |
 | FR-L6 | P0 | Flood control: at most 3 card requests per minute per source package. Queue extras (max 20, drop oldest) and drain once a minute. |
@@ -45,7 +45,7 @@ Requirement IDs are referenced by tasks in [IMPLEMENTATION_PLAN.md](IMPLEMENTATI
 | FR-C2 | P0 | Every request is appended to `network_log`: timestamp, method, path, query string and status. No headers or body. |
 | FR-C3 | P0 | `CardNotifier` posts to channel `cards` (importance high; user-adjustable) with: title, text, big text, subtext `"Data by CoinGecko API · from <AppLabel>"`, and a content intent. Content and action intents use the deep links `headsup://card/<token>`, `headsup://card/<token>?action=watch` and `headsup://card/<token>?action=exit`. |
 | FR-C4 | P0 | Card types: `card`, `candidates` and `unknown`, plus `error` ("Couldn't load facts. Tap to retry"). |
-| FR-C5 | P0 | Notification id = hash(token), so a refresh replaces rather than duplicates. Cards auto-cancel on tap. |
+| FR-C5 | P0 | Notification id = hash(token), so a refresh replaces rather than duplicates. Cards auto-cancel on tap. On Android 7+ use a stable group for token cards only. Once multiple cards are active, show a silent summary with the current count. Children retain channel alert behavior. |
 | FR-C6 | P0 | Request POST_NOTIFICATIONS at runtime (Android 13+) during onboarding. If it's denied, Home shows that cards can't be shown. A refusal stays on the same screen; Android's notification settings are offered only once Android stops showing the question. |
 
 ### 2.3 App (React Native)
