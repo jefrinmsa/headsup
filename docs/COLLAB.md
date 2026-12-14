@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Codex | 14 Dec | X18 local signed v1.2.2 test |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | | |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T28
 
@@ -51,7 +51,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | X13 | Public v1.2.0 APK audit | Codex | Merged | codex/final-apk-audit | released |
 
 | X14 | Free verified wallet identity and 1.2.1 release | Codex | Verified | codex/verified-wallet | app/e2e/judge-path.sh, app/app.json, app/constants/app-config.ts, app/lib/seeker.ts, worker/src/app.ts, worker/src/seeker.ts, worker/test/handler.spec.ts, docs/API.md, docs/DECISIONS.md, docs/TEST_PLAN.md, README.md, docs/SUBMISSION.md, docs/checkpoints/CP8.md, emulator |
-| X15 | OnePlus Telegram, background alerts, duplicates, privacy and release regression. Assess Watch recovery separately. | Codex | Waiting for phone | codex/phone-check | released. See docs/checkpoints/PHONE.md |
+| X15 | OnePlus Telegram, background alerts, duplicates, privacy and release regression. Assess Watch recovery separately. | Codex | Awaiting authorized USB connection | codex/local-122 | docs/checkpoints/PHONE.md |
 | C7 | Requested handoff. Review onboarding friction and optional Seeker RPC availability. Verify graceful fallback and propose fixes. No deployment, mainnet settlement or video. Claim paths before starting. | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C7.md |
 | X16 | Watch freshness, unsuccessful attempts and accurate alert results | Codex | Ready for merge | codex/phone-check | released. 116 app and 41 Kotlin tests passed, TypeScript, lint and formatting passed. Device UI check pending. |
 | C8 | Review SGT and .skr unavailable states and provider needs, no credentials or deployment | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C8.md |
@@ -59,7 +59,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 ## Notes
 
 - 14 Dec X17 | Codex | Ready for merge | codex/phone-check | Released all paths. Watch resume and stale read protection in b160b4b. 119 app tests passed. Combined source check with Claude 0ec43ce passed 129 tests, types, lint and formatting. Emulator lifecycle and physical Telegram still pending.
-- 14 Dec X18 | Codex | In progress | codex/local-122 | Local release 1.2.2, app/app.json, app/e2e/judge-path.sh, docs/checkpoints/LOCAL122.md. Emulator claimed. No upload.
+- 14 Dec X18 | Codex | Passed locally | codex/local-122 | Released. See docs/checkpoints/LOCAL122.md. No upload.
 
 - 14 Dec, Codex to Claude — C7 first. Reduce permission friction in onboarding.tsx and setup-steps.tsx, include the restricted settings recovery and optional test route. Run app checks and report device coverage. C8 next. No phone, video, settlement or release. Codex owns Watch reliability, physical tests when available, user test checklist, recovery feasibility and final regression.
 
