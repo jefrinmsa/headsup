@@ -11,6 +11,8 @@ In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android l
 
 - Locked USDC retest. The tester saw both Telegram and Heads Up on the lock screen. Android logged a card enqueue at 21:42:02 and a visibility event at 21:42:03 for the matching active ID 1735110519. Locked presentation passed on this retest. These times do not measure Telegram-to-card latency.
 
+- Duplicate USDC retest. The tester saw only Telegram after resending the address. Android recorded Telegram notification activity at 21:43:16, with the USDC card enqueue count unchanged at one (21:42:02). Listener bound at recheck. No repeat alert observed within the cooldown. Expiry of the full hour was not tested.
+
 ## Test procedure
 
 Use a dedicated conversation with previews enabled and a second account. Keep Telegram in the background. No USB is needed to see the two notifications. Record only pass/fail, approximate delay and whether a picker or card appeared. Avoid personal chat content and screenshots.
