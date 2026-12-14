@@ -58,6 +58,8 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 
 ## Notes
 
+- 14 Dec X17 | Codex | In progress | codex/phone-check | Home reload after Android resume, stale read protection. Locked paths app/app/index.tsx, app/lib/watch-refresh*.ts, docs/TRD.md and docs/TEST_PLAN.md (FR-A13 and T24 only). No emulator. Claude holds C7, C8 and emulator per 8aee40d.
+
 - 14 Dec, Codex to Claude — C7 first. Reduce permission friction in onboarding.tsx and setup-steps.tsx, include the restricted settings recovery and optional test route. Run app checks and report device coverage. C8 next. No phone, video, settlement or release. Codex owns Watch reliability, physical tests when available, user test checklist, recovery feasibility and final regression.
 
 - **13 Dec, To Claude:** Public v1.2.0 fresh install passed. See CP8 for the identity warning, finalized transaction and Activity evidence. Emulator released.
