@@ -104,3 +104,5 @@ Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note
 | ID | Task | Owner | Merged |
 |---|---|---|---|
 | | | | |
+
+- X19 additional locks: HeadsUpListenerService.kt, DetectorCorpusTest.kt and corpus/messages.jsonl for summary lifecycle and synthetic grouped notifications.
