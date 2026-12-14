@@ -15,7 +15,8 @@ In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android l
 
 - Ticker trials. No new Heads Up post followed the $WIF trial at 21:45:30. In the $BONK retest, Telegram activity at 21:47:34.204 was followed by the matching ticker notification ID 35291374 at 21:47:36.835, distinct from the BONK mint card ID 546878531. The hosted Worker returned two candidates. The tester confirmed both choices in Recent Tokens. Ambiguous ticker selection passed for $BONK. The earlier $WIF miss remains unexplained because both the ticker and chat state differed.
 
-- $WIF retry after the requested Recents removal. The tester saw only Telegram. USB debugging was unauthorized and the phone then disconnected. No device records were verified for this retry. Repeat with a fresh, unsuppressed ticker before attributing the miss to background operation.
+- $WIF retry after the requested Recents removal. The tester saw only Telegram. USB debugging was unauthorized and the phone then disconnected. After reconnection, Android showed the $WIF retry posted at 21:52:17.225 (1158416). The first trial remains unexplained.
+- Background $POPCAT trial. Telegram activity at 21:55:19.694, matching post at 21:55:21.158 (-43865847). At recheck, Heads Up was absent from Recents, its listener was bound and both ticker IDs were active on the high-importance cards channel. Posting passed. Banner visibility is separate and unverified for $POPCAT.
 
 ## Test procedure
 
