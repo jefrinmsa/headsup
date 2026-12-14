@@ -55,11 +55,11 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C7 | Requested handoff. Review onboarding friction and optional Seeker RPC availability. Verify graceful fallback and propose fixes. No deployment, mainnet settlement or video. Claim paths before starting. | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C7.md |
 | X16 | Watch freshness, unsuccessful attempts and accurate alert results | Codex | Ready for merge | codex/phone-check | released. 116 app and 41 Kotlin tests passed, TypeScript, lint and formatting passed. Device UI check pending. |
 | C8 | Review SGT and .skr unavailable states and provider needs, no credentials or deployment | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C8.md |
-| X19 | v1.2.3 grouped messages, card grouping, tests, local version | Codex | Ready for merge | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
-| X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | Ready for merge | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
-| C9 | Privacy wording, Clear data, backup, guide image and accessibility | Claude | Ready for merge | claude/123-privacy | released. docs/checkpoints/C9.md, ADR-013 |
-| C10 | Hosted Seeker availability, provider options and fallback | Claude | Ready for merge | claude/123-privacy | released. docs/checkpoints/C10.md |
-| C11 | v1.2.3 combined checks, fixes, signed candidate, emulator regression | Claude | Ready for merge: emulator and OnePlus verified | claude/123-privacy | released. docs/checkpoints/V123.md |
+| X19 | v1.2.3 grouped messages, card grouping, tests, local version | Codex | Published v1.2.3 | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
+| X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | Published v1.2.3 | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
+| C9 | Privacy wording, Clear data, backup, guide image and accessibility | Claude | Published v1.2.3 | claude/123-privacy | released. docs/checkpoints/C9.md, ADR-013 |
+| C10 | Hosted Seeker availability, provider options and fallback | Claude | Published v1.2.3 | claude/123-privacy | released. docs/checkpoints/C10.md |
+| C11 | v1.2.3 combined checks, fixes, signed candidate, emulator regression | Claude | Published v1.2.3 (15 Dec, approved by Jefrin), public APK re-tested | claude/123-privacy | released. docs/checkpoints/V123.md |
 
 ## Notes
 
