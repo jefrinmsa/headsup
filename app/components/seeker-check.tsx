@@ -67,13 +67,14 @@ export function SeekerCheck() {
       : stored && currentStatus(stored, stored.address)
   const summary = shown ? seekerSummary(shown) : null
   const subtitle = unavailable
-    ? 'Standard Watch allowance applies on devnet.'
-    : (summary?.title ?? 'Verified Seeker owners can get up to 30 sponsored Watches an hour per phone instead of 10.')
+    ? 'Not available right now'
+    : (summary?.title ??
+      'Have a Seeker? When the check is available, it raises your Watch limit from 10 to 30 tokens an hour.')
 
   return (
     <Group
       label="Seeker"
-      footer="When available, verification asks you to sign a message without moving funds. Heads Up checks the Genesis Token on Solana mainnet and stores the verified wallet address and token for 7 days."
+      footer="Optional. Verification asks you to sign a message without moving funds. Heads Up checks the Genesis Token on Solana mainnet and stores the verified wallet address and token for 7 days."
     >
       <Row
         title="Seeker Genesis Token"
@@ -95,7 +96,7 @@ export function SeekerCheck() {
       ) : null}
       {error ? (
         <Pad>
-          <Callout tone="attention" testID="seeker-error" live="polite">
+          <Callout tone={unavailable ? 'neutral' : 'attention'} testID="seeker-error" live="polite">
             {SEEKER_MESSAGES[error]}
           </Callout>
         </Pad>
@@ -103,7 +104,7 @@ export function SeekerCheck() {
       <Pad>
         <Button
           title={shown || unavailable ? 'Check again' : 'Verify my Seeker'}
-          kind={shown ? 'tonal' : 'filled'}
+          kind={shown || unavailable ? 'tonal' : 'filled'}
           icon="smartphone"
           busy={busy}
           onPress={() => void verify()}

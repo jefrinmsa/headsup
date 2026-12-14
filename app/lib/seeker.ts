@@ -4,9 +4,13 @@
 // here grants anything (a patched app could claim anything, so the Worker never trusts it).
 import { fromUint8Array } from 'js-base64'
 import { walletErrorCode } from './watch'
+import { withTimeout } from './with-timeout'
 
 /** Must match the Worker (worker/src/seeker.ts) and the app's wallet identity host. */
 export const SIWS_DOMAIN = 'heads-up-worker.msajefrin1.workers.dev'
+
+/** Longer than the Worker's own 5 s limit for the mainnet lookup. */
+export const SEEKER_TIMEOUT_MS = 15_000
 
 export type SiwsPayload = {
   domain: string
@@ -68,7 +72,7 @@ export const SEEKER_MESSAGES: Record<SeekerErrorCode, string> = {
   no_wallet: 'No wallet app found. Install a Solana wallet, then try again.',
   wallet_unreachable: "Couldn't reach your wallet. Open your wallet app once, then try again.",
   wallet_error: 'Your wallet reported an error. Try again.',
-  unavailable: "The Seeker check isn't available right now. Watch still works. Try again later.",
+  unavailable: "The Seeker check isn't available right now. Watch works as usual.",
   expired: 'The sign-in request expired. Try again.',
   rejected: "The signature didn't match this wallet. Try again from the same wallet.",
   rate_limited: 'Too many requests for now. Try again in a minute.',
@@ -82,27 +86,27 @@ const fail = (code: SeekerErrorCode): never => {
 
 async function post<T>(d: SeekerDeps, path: string, body: unknown, logQuery: string): Promise<T> {
   let res: Response
+  let json: Record<string, unknown> | null | undefined // undefined: the body was not JSON
   try {
-    res = await d.fetch(d.workerUrl.replace(/\/$/, '') + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+    ;[res, json] = await withTimeout(SEEKER_TIMEOUT_MS, async (signal) => {
+      const r = await d.fetch(d.workerUrl.replace(/\/$/, '') + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal,
+      })
+      return [r, (await r.json().catch(() => undefined)) as Record<string, unknown> | null | undefined] as const
     })
   } catch {
     d.log?.('POST', path, logQuery, 0)
     return fail('network')
   }
   d.log?.('POST', path, logQuery, res.status)
-  let json: Record<string, unknown> = {}
-  try {
-    json = (await res.json()) as Record<string, unknown>
-  } catch {
-    if (res.ok) return fail('unavailable')
-  }
+  if (json === undefined && res.ok) return fail('unavailable')
   if (res.status === 429) return fail('rate_limited')
   if (res.status === 503 || res.status >= 500) return fail('unavailable')
-  if (res.status === 400 && json.error === 'expired_nonce') return fail('expired')
-  if (res.status === 400 && json.error === 'invalid_signature') return fail('rejected')
+  if (res.status === 400 && json?.error === 'expired_nonce') return fail('expired')
+  if (res.status === 400 && json?.error === 'invalid_signature') return fail('rejected')
   if (!res.ok) return fail('unexpected')
   return json as T
 }
