@@ -1,0 +1,27 @@
+Play Protect: App scan recommended → Install without scanning
+packageSource: packageSource=3
+292ms launch
+6333ms onboarding shown
+23881ms notifications allowed
+44862ms Android: App was denied access
+85407ms restricted settings allowed (PIN)
+121377ms TIMEOUT waiting for Notification access on
+121691ms notification access on
+126176ms test notification sent
+130548ms FIRST CARD READY
+142636ms card opened from notification
+167417ms wallet: Verification successful (release identity, devnet)
+167828ms wallet: authorize app
+179284ms wallet: sign
+191988ms WATCH CONFIRMED
+text="Watching. Devnet confirmed the note."
+text="headsup:watch:EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+246269ms ACTIVITY VERIFIED
+text="Tokens seen (1)"
+text="Test message · 2 min ago · Card shown in 1.1 s"
+text="Network requests (9)"
+text="POST api.devnet.solana.com (getSignatureStatuses)"
+text="POST api.devnet.solana.com (sendTransaction)"
+text="POST /v1/watch/cosign?mint=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+text="POST /v1/watch/prepare?mint=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm&amp;wallet=3idw5n7G4HZrq6nwf1tdZFSvdDV2SesHsgtW4nPwZjZc"
+text="POST api.devnet.solana.com (getLatestBlockhash)"
