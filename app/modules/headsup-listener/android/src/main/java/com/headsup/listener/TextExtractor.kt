@@ -4,17 +4,18 @@ import android.app.Notification
 import android.os.Bundle
 
 /**
- * Builds the one string the Detector sees (DETECTION_SPEC §1, FR-L3).
+ * Builds the strings the Detector sees (DETECTION_SPEC §1, FR-L3).
  * The result must never be logged, stored, sent, or passed to JS.
  */
 internal object TextExtractor {
-  fun extract(extras: Bundle): CharSequence {
+  fun extract(extras: Bundle): List<CharSequence> {
     @Suppress("DEPRECATION")
     val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
-    // Only inspect the newest bundle. A previous mint must never mask a new ticker.
-    val latest = if (messages == null || messages.isEmpty()) emptyList() else
-      listOf((messages.last() as? Bundle)?.getCharSequence("text"))
-    return currentPreview(latest) {
+    val lines = messages.orEmpty().map { m ->
+      val b = m as? Bundle
+      ChatLine(b?.getCharSequence("text"), b?.getLong("time") ?: 0L)
+    }
+    return currentPreviews(lines) {
       val text = StringBuilder()
       fun add(part: CharSequence?) {
         if (part.isNullOrEmpty() || text.length >= Detector.MAX_TEXT) return

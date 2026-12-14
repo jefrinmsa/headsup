@@ -36,7 +36,9 @@ class DetectorCorpusTest {
       val expect = case.getJSONObject("expect")
       val wantMints = expect.strings("mints")
       val wantTickers = expect.strings("tickers")
-      val got = Detector.detect(currentPreview(if (case.has("messages")) case.strings("messages") else emptyList()) { case.getString("text") })
+      // `messages` models one conversation, a minute between messages, so only the newest is new.
+      val lines = if (case.has("messages")) case.strings("messages").mapIndexed { i, m -> ChatLine(m, (i + 1) * 60_000L) } else emptyList()
+      val got = Detector.detect(currentPreviews(lines) { case.getString("text") }.single())
       expectedMints += wantMints.size
       foundMints += got.mints.count { it in wantMints }
       falsePositives += got.mints.count { it !in wantMints } + got.tickers.count { it !in wantTickers }

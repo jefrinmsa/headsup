@@ -11,7 +11,7 @@ The shared board for two agents working on Heads Up at the same time. The rules 
 
 | Resource | Held by | Since | Note |
 |---|---|---|---|
-| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Claude | 14 Dec | C9 guide picture and Clear data check (emulator only) |
+| Emulator (`emulator-5554`), Metro 8081/8082, `wrangler dev` 8787 | Free | 14 Dec | |
 
 **Next free IDs** (claim here before using): ADR-013 · FR-A16 · T28
 
@@ -59,7 +59,7 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | Ready for merge | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
 | C9 | Privacy wording, Clear data, backup, guide image and accessibility | Claude | Ready for merge | claude/123-privacy | released. docs/checkpoints/C9.md, ADR-013 |
 | C10 | Hosted Seeker availability, provider options and fallback | Claude | Ready for merge | claude/123-privacy | released. docs/checkpoints/C10.md |
-| C11 | v1.2.3 combined checks, fixes, signed candidate, emulator regression | Claude | In progress | claude/123-privacy | everything in app/ and the docs it specifies, docs/checkpoints/V123.md |
+| C11 | v1.2.3 combined checks, fixes, signed candidate, emulator regression | Claude | Emulator-verified, phone checks next | claude/123-privacy | released. docs/checkpoints/V123.md |
 
 ## Notes
 

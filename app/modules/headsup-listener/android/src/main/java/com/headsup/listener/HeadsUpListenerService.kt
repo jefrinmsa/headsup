@@ -88,14 +88,14 @@ class HeadsUpListenerService : NotificationListenerService() {
       if (!isTest && !Prefs.isSourceAllowed(this, pkg)) return
 
       // The only use of the text: detect, then let it go out of scope. Never log or store it.
-      val text = TextExtractor.extract(extras)
-      if (text.isBlank() && !isTest && Prefs.KNOWN_CHAT_APPS.any { it.first == pkg }) {
+      val texts = TextExtractor.extract(extras)
+      if (texts.all { it.isBlank() } && !isTest && Prefs.KNOWN_CHAT_APPS.any { it.first == pkg }) {
         Prefs.recordEmptyPreview(this, pkg)
         return
       }
-      val found = Detector.detect(text, Prefs.denyTickers(this))
-      if (found.isEmpty) return
-      val tokens = found.tokens
+      val deny = Prefs.denyTickers(this)
+      val tokens = texts.flatMap { Detector.detect(it, deny).tokens }.distinct()
+      if (tokens.isEmpty()) return
       handler.post { process(tokens, pkg, isTest, receivedAt) }
     } catch (t: Throwable) {
       Log.w(TAG, "onNotificationPosted failed: ${t.javaClass.simpleName}")

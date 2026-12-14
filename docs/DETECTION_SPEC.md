@@ -4,9 +4,9 @@ The exact rules the Kotlin `Detector`, `Dedupe` and allowlist implement. The cor
 
 ## 1. Input
 
-For Android MessagingStyle with a nonempty EXTRA_MESSAGES array, inspect only the last bundle's text. An empty newest message stays empty. Older unread messages and title metadata cannot override a newer ticker. Optional synthetic corpus field `messages` models that array in chronological order.
+For Android MessagingStyle with a nonempty EXTRA_MESSAGES array, inspect the newest message, plus any of the previous four sent within 10 seconds before it, because chat apps bundle messages that arrive close together into one update. Each message is checked on its own, so an address in one never masks a ticker in another. Older unread messages and the title are not used. If the newest message is empty (preview hidden), nothing is read. Optional synthetic corpus field `messages` models that array in chronological order, one minute apart.
 
-Otherwise join EXTRA_TITLE, EXTRA_TEXT, EXTRA_BIG_TEXT and EXTRA_TEXT_LINES with spaces. The string is capped at 4,000 characters, passed to `Detector.detect(text)`, and then goes out of scope. **No other use of the text is allowed.**
+Otherwise join EXTRA_TITLE, EXTRA_TEXT, EXTRA_BIG_TEXT and EXTRA_TEXT_LINES with spaces. Each string is capped at 4,000 characters, passed to `Detector.detect(text)`, and then goes out of scope. **No other use of the text is allowed.**
 
 ## 2. Contract addresses (mints)
 

@@ -27,7 +27,7 @@ Requirement IDs are referenced by tasks in [IMPLEMENTATION_PLAN.md](IMPLEMENTATI
 |---|---|---|
 | FR-L1 | P0 | Declare `HeadsUpListenerService` extending `NotificationListenerService` in the module manifest, with `android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"`, `android:exported="true"` and an intent filter for `android.service.notification.NotificationListenerService`. |
 | FR-L2 | P0 | In `onNotificationPosted`, ignore notifications whose package isn't in the allowlist. Ignore Heads Up's own notifications, except the test notification, which carries extra `headsup_test=true`. In debug builds also accept `com.android.shell` (for `adb shell cmd notification post`). |
-| FR-L3 | P0 | Use only the newest structured `EXTRA_MESSAGES` preview, even when empty. Without structured messages use title, text, big text and text lines. The title is used only for detection and never stored. |
+| FR-L3 | P0 | From structured `EXTRA_MESSAGES`, use the newest message and those sent within 10 s before it, each on its own; nothing when the newest is empty. Without structured messages use title, text, big text and text lines. The title is used only for detection and never stored. |
 | FR-L4 | P0 | Run the `Detector` ([DETECTION_SPEC](DETECTION_SPEC.md)), then drop all text references before any I/O. |
 | FR-L5 | P0 | Dedupe: emit a token at most once per 60 minutes, across all apps. |
 | FR-L6 | P0 | Flood control: at most 3 card requests per minute per source package. Queue extras (max 20, drop oldest) and drain once a minute. |

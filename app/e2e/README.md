@@ -111,3 +111,15 @@ Injected `adb shell input` swipes don't reach TalkBack's gesture detector, and w
   touchscreen hardware input, which TalkBack treats as a finger (swipe right = next item).
 - `node e2e/tools/tbdiff.js baseline.png dir/` compares screenshots taken after each swipe against
   one taken with TalkBack off and prints the box TalkBack outlined, i.e. what it is reading.
+
+## Grouped chats (`tools/chat-sender`)
+
+The release build reads only known chat apps, and Android 15 hides SMS text from it. `tools/chat-sender/build.sh <out-dir>`
+builds and installs a small sender on the emulator that uses Discord's package ID and posts one conversation per `chat` ID:
+
+```bash
+adb shell "am broadcast -f 32 -n com.discord/headsup.test.Sender --ei chat 1 --esa m 'old message,gm \$WIF'"  # oldest first, 1 s apart; '-' = hidden preview
+adb uninstall com.discord   # when done
+```
+
+Messages in one call count as sent 1 s apart, so add filler messages to push one out of the 10 s window.

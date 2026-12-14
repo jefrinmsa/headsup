@@ -60,4 +60,6 @@
 
 ### v1.2.3 notification regression (FR-L3, FR-C5)
 
+Emulator: `app/e2e/tools/chat-sender/build.sh <out-dir>` installs a sender that posts grouped chats to the release build. Results: [V123](checkpoints/V123.md).
+
 Send a mint then a ticker as separate messages in one unread conversation. Verify a new picker, no old mint replay and no fallback from an empty latest message. Send two more distinct tokens, expand the group, open a child and dismiss another. Check the count, the remaining child and final removal. Confirm no summary alert sound, no summary recursion, and no interference with Watch alerts. Repeat on OnePlus with the screen locked and with chat previews hidden. Record only timings and outcomes.
