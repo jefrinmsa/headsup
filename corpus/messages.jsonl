@@ -112,3 +112,7 @@
 {"id":"m112","source":"com.discord","text":"**$GIGA** 🔥","expect":{"mints":[],"tickers":["$GIGA"]},"note":"Discord bold ticker"}
 {"id":"m113","source":"org.telegram.messenger","text":"ape $FWOG at $20","expect":{"mints":[],"tickers":["$FWOG"]},"note":"ticker with a dollar amount"}
 {"id":"m114","source":"org.telegram.messenger","text":"$WIF ca EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65","expect":{"mints":[],"tickers":["$WIF"]},"note":"truncated mint is ignored, ticker kept"}
+{"id":"group1","source":"org.telegram.messenger","text":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","messages":["DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","New $WIF"],"expect":{"mints":[],"tickers":["$WIF"]}}
+{"id":"group2","source":"org.telegram.messenger","text":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","messages":["DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",""],"expect":{"mints":[],"tickers":[]}}
+{"id":"group3","source":"org.telegram.messenger","text":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","messages":["$OLD","DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 $WIF"],"expect":{"mints":["DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"],"tickers":[]}}
+{"id":"group4","source":"org.telegram.messenger","text":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","messages":["$OLD","hello"],"expect":{"mints":[],"tickers":[]}}

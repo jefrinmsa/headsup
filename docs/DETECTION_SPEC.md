@@ -4,15 +4,9 @@ The exact rules the Kotlin `Detector`, `Dedupe` and allowlist implement. The cor
 
 ## 1. Input
 
-The listener builds one string per notification by joining these, separated by spaces:
+For Android MessagingStyle with a nonempty EXTRA_MESSAGES array, inspect only the last bundle's text. An empty newest message stays empty. Older unread messages and title metadata cannot override a newer ticker. Optional synthetic corpus field `messages` models that array in chronological order.
 
-1. `extras.getCharSequence(Notification.EXTRA_TITLE)`
-2. `extras.getCharSequence(Notification.EXTRA_TEXT)`
-3. `extras.getCharSequence(Notification.EXTRA_BIG_TEXT)`
-4. Each item of `extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)`
-5. For each `Bundle` in `extras.getParcelableArray(Notification.EXTRA_MESSAGES)`: `bundle.getCharSequence("text")`
-
-The string is capped at 4,000 characters, passed to `Detector.detect(text)`, and then goes out of scope. **No other use of the text is allowed.**
+Otherwise join EXTRA_TITLE, EXTRA_TEXT, EXTRA_BIG_TEXT and EXTRA_TEXT_LINES with spaces. The string is capped at 4,000 characters, passed to `Detector.detect(text)`, and then goes out of scope. **No other use of the text is allowed.**
 
 ## 2. Contract addresses (mints)
 

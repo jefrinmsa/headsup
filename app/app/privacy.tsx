@@ -48,8 +48,8 @@ export default function PrivacyScreen() {
         </P>
         <P>
           Clear data in Activity deletes the tokens, requests and watch list, and stops sharing your holdings. It keeps
-          your chat app choices, so an app you switched off stays off. If backup is on for your phone, Android may
-          include this data in your own Google backup.
+          your chat app choices, so an app you switched off stays off. Heads Up is excluded from Android&apos;s Google
+          backup.
         </P>
       </Section>
       <Section icon="north_east" title="What is sent, and to whom">

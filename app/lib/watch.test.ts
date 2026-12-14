@@ -1,5 +1,13 @@
+import {
+  getAddressEncoder,
+  getTransactionEncoder,
+  getSignatureFromTransaction,
+  type Address,
+  type Transaction,
+  type SignatureBytes,
+} from '@solana/kit'
 import { fromUint8Array, toUint8Array } from 'js-base64'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   canWatch,
   DEVNET_RPC,
@@ -124,7 +132,7 @@ describe('watchToken', () => {
     expect(slow.calls.filter((c) => c === 'rpc:getSignatureStatuses')).toHaveLength(3)
     const never = fake({ statuses: [null] })
     expect(await watchToken(WIF, WALLET, never.deps)).toEqual({ signature: SIG, status: 'sent' })
-    expect(never.calls.filter((c) => c === 'rpc:getSignatureStatuses')).toHaveLength(30)
+    expect(never.calls.filter((c) => c === 'rpc:getSignatureStatuses')).toHaveLength(29)
   })
 
   const fails: Array<[string, Opts, string]> = [
@@ -212,5 +220,62 @@ describe('watchToken', () => {
     const banned =
       /\b(safe|safely|safer|unsafe|legit|scam|scams|rug|rugs|rugged|buy|buying|sell|selling|moon|recommend\w*)\b/i
     for (const m of Object.values(WATCH_MESSAGES)) expect(m).not.toMatch(banned)
+  })
+})
+
+describe('bounded Watch requests', () => {
+  it('aborts a stalled body before wallet approval', async () => {
+    vi.useFakeTimers()
+    try {
+      const f = fake()
+      let signal: AbortSignal | null | undefined
+      f.deps.fetch = async (_, init) => {
+        signal = init.signal
+        return { status: 200, ok: true, json: () => new Promise(() => undefined) } as Response
+      }
+      const result = expect(watchToken(WIF, WALLET, f.deps)).rejects.toMatchObject({ code: 'network' })
+      await vi.advanceTimersByTimeAsync(12000)
+      await result
+      expect(signal?.aborted).toBe(true)
+      expect(f.calls).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([true, false])('recovers the signed transaction ID without resending, confirmed=%s', async (confirmed) => {
+    const f = fake({ statuses: confirmed ? [{ confirmationStatus: 'confirmed', err: null }] : [null] })
+    const source = f.deps.fetch
+    const address = WALLET as Address
+    const tx: Transaction = {
+      messageBytes: new Uint8Array([
+        1,
+        0,
+        0,
+        1,
+        ...getAddressEncoder().encode(address),
+        ...new Uint8Array(32),
+        0,
+      ]) as unknown as Transaction['messageBytes'],
+      signatures: { [address]: new Uint8Array(64).fill(5) as SignatureBytes },
+    }
+    const signature = getSignatureFromTransaction(tx)
+    let sends = 0
+    f.deps.fetch = async (url, init) => {
+      if (url.endsWith('/cosign'))
+        return new Response(
+          JSON.stringify({ transaction: fromUint8Array(Uint8Array.from(getTransactionEncoder().encode(tx))) }),
+        )
+      if (JSON.parse(String(init.body)).method === 'sendTransaction') {
+        sends++
+        throw new Error('response lost')
+      }
+      return source(url, init)
+    }
+    const result = watchToken(WIF, WALLET, f.deps)
+    if (confirmed) await expect(result).resolves.toEqual({ signature, status: 'confirmed' })
+    else await expect(result).rejects.toMatchObject({ signature, code: 'unconfirmed' })
+    expect(sends).toBe(1)
+    expect(f.bodies.getSignatureStatuses).toEqual([[signature]])
   })
 })

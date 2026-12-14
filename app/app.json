@@ -2,7 +2,7 @@
   "expo": {
     "name": "Heads Up",
     "slug": "heads-up",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "headsup",
@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#3546C8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -19,7 +20,7 @@
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
-      "versionCode": 6,
+      "versionCode": 7,
       "package": "com.headsup.seeker"
     },
     "web": {

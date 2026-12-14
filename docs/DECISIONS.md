@@ -211,3 +211,16 @@ JS only configures the native side, reads history, and handles screens and walle
 - Exit stays mainnet-only and needs its own wallet approval; the judge path doesn't touch it.
 - With a wallet connected, the app sends its public address to the Heads Up server for the name (listed in PRIVACY.md and Activity).
 - Without `MAINNET_RPC_URL`, names don't show; nothing else changes.
+
+## ADR-013: No Android backup
+
+**Status:** accepted (14 Dec). Found during C9.
+
+**Context:** Expo leaves `android:allowBackup` on. Android could copy the token list, the request log (it can include the public wallet address) and the watch list to the user's Google account. The app says this data stays on the phone.
+
+**Decision:** `android.allowBackup` is `false` in `app/app.json`.
+
+**Consequences:**
+- A new phone starts empty: setup and Watch have to be done again. Watch notes on devnet stay public.
+- In-place updates keep all data.
+- Some phone makers' own transfer tools may still copy app data.

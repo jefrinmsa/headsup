@@ -36,7 +36,7 @@ type Phase =
   | { kind: 'idle' }
   | { kind: 'running'; step: WatchStep | 'connecting'; connected: boolean }
   | { kind: 'done'; result: WatchResult; at: number }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: string; uncertain?: boolean; signature?: string }
 
 export function WatchSheet({
   visible,
@@ -103,7 +103,12 @@ export function WatchSheet({
       // Debug builds only: the error's code/name (never transaction bytes or addresses), so 'unexpected' can be traced.
       if (__DEV__) console.warn('watch failed', (e as { code?: string })?.code ?? (e as Error)?.message)
       haptic('warning')
-      setPhase({ kind: 'failed', message: e instanceof WatchError ? e.message : WATCH_MESSAGES.unexpected })
+      setPhase({
+        kind: 'failed',
+        message: e instanceof WatchError ? e.message : WATCH_MESSAGES.unexpected,
+        uncertain: e instanceof WatchError && e.code === 'unconfirmed',
+        signature: e instanceof WatchError ? e.signature : undefined,
+      })
     }
   }
 
@@ -212,14 +217,30 @@ export function WatchSheet({
               </Callout>
             </View>
           ) : null}
+          {phase.kind === 'failed' && phase.uncertain ? (
+            phase.signature ? (
+              <Button
+                title="Check on Solana Explorer (devnet)"
+                kind="tonal"
+                onPress={() => Linking.openURL(explorerTxUrl(phase.signature!))}
+              />
+            ) : null
+          ) : (
+            <Button
+              testID="watch-confirm"
+              busy={running}
+              icon={running ? undefined : phase.kind === 'failed' ? 'refresh' : 'account_balance_wallet'}
+              title={phase.kind === 'failed' ? 'Try again' : account ? 'Sign with wallet' : 'Connect wallet and sign'}
+              onPress={() => run()}
+            />
+          )}
           <Button
-            testID="watch-confirm"
-            busy={running}
-            icon={running ? undefined : phase.kind === 'failed' ? 'refresh' : 'account_balance_wallet'}
-            title={phase.kind === 'failed' ? 'Try again' : account ? 'Sign with wallet' : 'Connect wallet and sign'}
-            onPress={() => run()}
+            kind="plain"
+            title={phase.kind === 'failed' && phase.uncertain ? 'Close' : 'Cancel'}
+            disabled={running}
+            testID="watch-cancel"
+            onPress={close}
           />
-          <Button kind="plain" title="Cancel" disabled={running} testID="watch-cancel" onPress={close} />
         </View>
       )}
     </Sheet>

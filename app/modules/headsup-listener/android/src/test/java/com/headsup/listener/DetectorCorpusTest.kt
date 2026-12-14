@@ -36,7 +36,7 @@ class DetectorCorpusTest {
       val expect = case.getJSONObject("expect")
       val wantMints = expect.strings("mints")
       val wantTickers = expect.strings("tickers")
-      val got = Detector.detect(case.getString("text"))
+      val got = Detector.detect(currentPreview(if (case.has("messages")) case.strings("messages") else emptyList()) { case.getString("text") })
       expectedMints += wantMints.size
       foundMints += got.mints.count { it in wantMints }
       falsePositives += got.mints.count { it !in wantMints } + got.tickers.count { it !in wantTickers }

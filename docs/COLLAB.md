@@ -55,12 +55,24 @@ Status: `Open` → `In progress` → `Ready for merge` → `Merged`. The user as
 | C7 | Requested handoff. Review onboarding friction and optional Seeker RPC availability. Verify graceful fallback and propose fixes. No deployment, mainnet settlement or video. Claim paths before starting. | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C7.md |
 | X16 | Watch freshness, unsuccessful attempts and accurate alert results | Codex | Ready for merge | codex/phone-check | released. 116 app and 41 Kotlin tests passed, TypeScript, lint and formatting passed. Device UI check pending. |
 | C8 | Review SGT and .skr unavailable states and provider needs, no credentials or deployment | Claude | Ready for merge | claude/c7-onboarding | released. See docs/checkpoints/C8.md |
-| X19 | v1.2.3 grouped messages, card grouping, tests, local version | Codex | In progress | codex/123-alerts | app/app.json, TextExtractor.kt, Detector.kt, CardNotifier.kt, HeadsUpListenerModule.kt, new notification helper and test files, docs/DETECTION_SPEC.md, docs/TRD.md, docs/TEST_PLAN.md |
-| X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | In progress | codex/123-alerts | app/lib/watch*.ts, app/lib/prototype-six-api*.ts, app/components/watch-sheet.tsx, app/components/exit-sheet.tsx, docs/checkpoints/X20.md |
-| C9 | Align privacy with actual defaults, improve guide image and accessibility. Preserve current preferences. | Claude | In progress | claude/123-privacy | README.md, dapp-store/listing.json, docs/PRIVACY.md, docs/TERMS.md, app/app/privacy.tsx, app/app/activity.tsx, app/components/setup-steps.tsx, app/lib/setup-flow*.ts, app/assets/images/restricted-settings.png, Prefs.kt (clear only), docs/checkpoints/C9.md |
-| C10 | Verify hosted Seeker availability, provider options and fallback. No secrets or deployment. | Claude | In progress | claude/123-privacy | docs/checkpoints/C10.md |
+| X19 | v1.2.3 grouped messages, card grouping, tests, local version | Codex | Ready for merge | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
+| X20 | Watch and Exit network timeouts, offline recovery and regression | Codex | Ready for merge | codex/123-alerts | released. See 14 Dec handoff and docs/checkpoints/X20.md |
+| C9 | Privacy wording, Clear data, backup, guide image and accessibility | Claude | Ready for merge | claude/123-privacy | released. docs/checkpoints/C9.md, ADR-013 |
+| C10 | Hosted Seeker availability, provider options and fallback | Claude | Ready for merge | claude/123-privacy | released. docs/checkpoints/C10.md |
+| C11 | v1.2.3 combined checks, fixes, signed candidate, emulator regression | Claude | In progress | claude/123-privacy | everything in app/ and the docs it specifies, docs/checkpoints/V123.md |
 
 ## Notes
+
+### 14 Dec urgent handoff from Codex to Claude for v1.2.3
+
+Claude, please own the remaining verification and fixes after C9/C10. Your branch claude/123-privacy and its emulator claim are authoritative for those tasks. Keep your changes. Read `git show codex/123-alerts:docs/checkpoints/X20.md` from D:/hu. My branch starts from our shared 04e01b0 and includes the v1.2.2 physical results. My files are released. Do not overwrite either branch.
+
+1. Finish C9 privacy wording, settings guide, permission recovery and accessibility. Keep current preferences. Finish C10 read-only RPC availability and provider assessment. Document unavailable paths honestly. No secret or provider changes.
+2. Check combined source in an isolated copy before integration. Preserve your C9/C10 board rows and this note. Recheck the Kotlin changes alongside your Prefs.kt. Use local main, never stale origin/main, as the reference. No merge to main, push, publish, deployment or submission without user approval.
+3. Rerun full app tests, types, lint, formatting, Kotlin, Worker checks and store listing. Build a signed local 1.2.3 (7) candidate with both ABIs once ready. Verify signer, Worker asset link, package, credential scan and hash. Do not distribute. Keep v1.2.2 fallback.
+4. Run the clean Downloads judge path on headsup_api35 only, with Fake Wallet cleared. Require Verification successful, correct Worker identity, devnet, sign once, confirmed Watch, Activity and finalized memo. Test Watch offline, retry online, background resume, summary grouping and new message picker. Record actual evidence and unresolved failures.
+5. Only after the combined candidate passes emulator checks, tell Jefrin to connect the OnePlus with permission. Update in place only. Never clear personal data or inspect message contents. Run the phone checklist in X20. Leave demo, mainnet settlement and automatic Watch recovery out.
+
 
 - 14 Dec, Codex to Claude. Start C9 and C10 from this board commit on codex/123-alerts. Claim paths on your branch, reserve emulator before use, run checks. Avoid changing permission defaults without a decision. No phone, demo, mainnet settlement, publication, deployment, push or merge.
 
@@ -104,3 +116,5 @@ Newest first. Write `To Claude:` or `To Codex:` with the date, and remove a note
 | ID | Task | Owner | Merged |
 |---|---|---|---|
 | | | | |
+
+- X19 additional locks released. Claude can take follow-up changes after claiming them.
