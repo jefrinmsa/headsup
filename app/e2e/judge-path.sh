@@ -60,8 +60,14 @@ ftap() {
 }
 
 # --- Fresh install from a file -------------------------------------------------------------------
-$A uninstall $PKG >/dev/null 2>&1
-$A shell pm clear com.solana.mobilewalletadapter.fakewallet >/dev/null
+# Refuse to clear wallet data on a physical device or a different AVD.
+[[ "$($A emu avd name 2>/dev/null | tr -d '\r' | head -1)" == headsup_api35 ]] || exit 1
+if $A shell pm path "$PKG" | grep -q '^package:'; then
+  $A uninstall "$PKG" || exit 1
+fi
+if $A shell pm path "$PKG" | grep -q '^package:'; then exit 1; fi
+$A shell pm clear com.solana.mobilewalletadapter.fakewallet | grep -q Success || exit 1
+echo "Fresh install: Heads Up absent, Fake Wallet cleared" | tee -a "$L"
 $A shell rm -f /sdcard/Download/heads-up.apk
 $A push "$APK" /sdcard/Download/heads-up.apk >/dev/null
 $A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/heads-up.apk >/dev/null
@@ -113,7 +119,10 @@ if has 'text="App was denied access"'; then
   t "Android: App was denied access"
   tap 'text="OK"'; sleep 1; $A shell input keyevent BACK
   waitfor 'Notification access is off' 10
-  ftap 'Android says' || exit 1
+  # Current onboarding expands the guide automatically on return. Older versions need a tap.
+  if ! has 'resource-id="restricted-guide"'; then
+    ftap 'Android says' || exit 1
+  fi
   sleep 0.8
   ftap 'content-desc="Open app info"' || exit 1
   waitfor 'content-desc="More options"' 20 && tap 'content-desc="More options"' || exit 1
@@ -129,7 +138,7 @@ if has 'text="App was denied access"'; then
 fi
 waitfor 'Read your notifications' 10; tap 'text="Allow"'; sleep 1; $A shell input keyevent BACK
 waitfor 'Notification access on' 10; t "notification access on"
-ftap 'text="Send test notification"'; t "test notification sent"
+ftap 'text="Send test notification"' || exit 1; t "test notification sent"
 waitfor 'Card ready' 20 || exit 1
 t "FIRST CARD READY"
 $A shell cmd statusbar expand-notifications
