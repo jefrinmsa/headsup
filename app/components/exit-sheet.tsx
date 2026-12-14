@@ -95,7 +95,11 @@ export function ExitSheet({ card, close, onSwapped }: { card: Card; close: () =>
       const code = error instanceof ExitError ? error.code : signed ? 'swap_status_unknown' : 'signing_failed'
       if (error instanceof ExitError && error.signature) setSignature(error.signature)
       if (signed && code !== 'swap_failed' && code !== 'invalid_signed_transaction') setUncertain(true)
-      setMessage(errors[code] ?? 'The wallet did not sign. No swap was submitted.')
+      setMessage(
+        signed && code !== 'swap_failed' && code !== 'invalid_signed_transaction'
+          ? errors.swap_status_unknown
+          : (errors[code] ?? 'The wallet did not sign. No swap was submitted.'),
+      )
       if (!signed || code === 'swap_failed' || code === 'invalid_signed_transaction') setQuote(null)
     } finally {
       running.current = false
