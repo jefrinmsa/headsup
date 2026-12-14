@@ -6,8 +6,10 @@
 
 In-place update from 1.2.1. Telegram 13.4.6, notifications granted and Android listener bound. No message contents collected.
 
-- Locked BONK trial. The tester saw Telegram only and later confirmed BONK under Recent Tokens. Android registered the matching high-importance token card and later recorded cancellation reason 3 (clear all). Detection passed. Lock-screen presentation remains unconfirmed.
+- Locked BONK trial. The tester saw Telegram only and later confirmed BONK under Recent Tokens. Android registered the matching high-importance token card and later recorded cancellation reason 3 (clear all). Detection passed. Lock-screen presentation was unconfirmed on this attempt.
 - Unlocked JUP trial with both apps in the background. The tester saw both notifications. Android listed the expected active token card ID -1616439801. Unlocked presentation passed. No latency measured.
+
+- Locked USDC retest. The tester saw both Telegram and Heads Up on the lock screen. Android logged a card enqueue at 21:42:02 and a visibility event at 21:42:03 for the matching active ID 1735110519. Locked presentation passed on this retest. These times do not measure Telegram-to-card latency.
 
 ## Test procedure
 
