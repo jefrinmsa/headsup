@@ -2,6 +2,8 @@
 // Order: devnet blockhash (app) → Worker builds the tx → wallet signs as memo signer → Worker checks and
 // co-signs as fee payer → app submits to devnet and waits. The Worker never talks to Solana itself:
 // the public devnet RPC refuses requests that come from Cloudflare Workers.
+import { getSignatureFromTransaction, getTransactionDecoder } from '@solana/kit'
+import { withTimeout } from './with-timeout'
 import { fromUint8Array, toUint8Array } from 'js-base64'
 import { isValidToken } from './worker'
 
@@ -35,6 +37,7 @@ export type WatchErrorCode =
   | 'unavailable'
   | 'network'
   | 'expired'
+  | 'unconfirmed'
   | 'failed_onchain'
   | 'unexpected'
 
@@ -42,6 +45,7 @@ export class WatchError extends Error {
   constructor(
     readonly code: WatchErrorCode,
     message: string,
+    readonly signature?: string,
   ) {
     super(message)
     this.name = 'WatchError'
@@ -60,6 +64,7 @@ export const WATCH_MESSAGES: Record<WatchErrorCode, string> = {
   unavailable: "Watch isn't available right now. Nothing was recorded. Try again later.",
   network: "Couldn't reach the network. Check your connection and try again.",
   expired: 'That took too long and the request expired. Nothing was recorded. Try again.',
+  unconfirmed: "Devnet didn't confirm whether the note arrived. Check your wallet before signing again.",
   failed_onchain: 'Devnet rejected the transaction. Nothing was recorded.',
   unexpected: 'Something went wrong. Nothing was sent.',
 }
@@ -100,25 +105,45 @@ export function canWatch(token: string): boolean {
 
 type Deps = Required<Pick<WatchDeps, 'sleep' | 'now'>> & WatchDeps
 
-async function rpc<T>(d: Deps, method: string, params: unknown[]): Promise<T> {
-  let res: Response
+const REQUEST_MS = 12_000
+
+async function post<T>(d: Deps, url: string, payload: object, path: string, query: string, timeout: number) {
+  let status = 0
   try {
-    res = await d.fetch(DEVNET_RPC, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    return await withTimeout(timeout, async (signal) => {
+      const res = await d.fetch(url, {
+        signal,
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      status = res.status
+      if (url !== DEVNET_RPC && status === 429) throw new WatchError('rate_limited', WATCH_MESSAGES.rate_limited)
+      if (!res.ok && url !== DEVNET_RPC) {
+        const code = status >= 500 ? 'unavailable' : 'unexpected'
+        throw new WatchError(code, WATCH_MESSAGES[code])
+      }
+      const value = await res.json()
+      if (!res.ok || !value || typeof value !== 'object') throw new Error('invalid response')
+      return value as T
     })
-  } catch {
-    d.log?.('POST', 'api.devnet.solana.com', `method=${method}`, 0)
+  } catch (error) {
+    if (error instanceof WatchError) throw error
     throw new WatchError('network', WATCH_MESSAGES.network)
+  } finally {
+    d.log?.('POST', path, query, status)
   }
-  d.log?.('POST', 'api.devnet.solana.com', `method=${method}`, res.status)
-  let body: { result?: T; error?: { message?: string } }
-  try {
-    body = await res.json()
-  } catch {
-    throw new WatchError('network', WATCH_MESSAGES.network)
-  }
+}
+
+async function rpc<T>(d: Deps, method: string, params: unknown[], timeout = REQUEST_MS): Promise<T> {
+  const body = await post<{ result?: T; error?: { message?: string } }>(
+    d,
+    DEVNET_RPC,
+    { jsonrpc: '2.0', id: 1, method, params },
+    'api.devnet.solana.com',
+    `method=${method}`,
+    timeout,
+  )
   if (body.error) {
     const msg = body.error.message ?? ''
     if (/blockhash not found|block height exceeded/i.test(msg)) throw new WatchError('expired', WATCH_MESSAGES.expired)
@@ -127,35 +152,12 @@ async function rpc<T>(d: Deps, method: string, params: unknown[]): Promise<T> {
       throw new WatchError('unavailable', WATCH_MESSAGES.unavailable)
     throw new WatchError('failed_onchain', WATCH_MESSAGES.failed_onchain)
   }
-  if (!res.ok || body.result === undefined) throw new WatchError('network', WATCH_MESSAGES.network)
+  if (body.result == null) throw new WatchError('network', WATCH_MESSAGES.network)
   return body.result
 }
 
 async function worker<T>(d: Deps, path: string, body: Record<string, string>, logQuery: string): Promise<T> {
-  let res: Response
-  try {
-    res = await d.fetch(d.workerUrl.replace(/\/$/, '') + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-  } catch {
-    d.log?.('POST', path, logQuery, 0)
-    throw new WatchError('network', WATCH_MESSAGES.network)
-  }
-  d.log?.('POST', path, logQuery, res.status)
-  if (res.status === 429) throw new WatchError('rate_limited', WATCH_MESSAGES.rate_limited)
-  if (res.status === 503) throw new WatchError('unavailable', WATCH_MESSAGES.unavailable)
-  if (!res.ok)
-    throw new WatchError(
-      res.status >= 500 ? 'unavailable' : 'unexpected',
-      res.status >= 500 ? WATCH_MESSAGES.unavailable : WATCH_MESSAGES.unexpected,
-    )
-  try {
-    return (await res.json()) as T
-  } catch {
-    throw new WatchError('unavailable', WATCH_MESSAGES.unavailable)
-  }
+  return post<T>(d, d.workerUrl.replace(/\/$/, '') + path, body, path, logQuery, REQUEST_MS)
 }
 
 /**
@@ -203,27 +205,43 @@ export async function watchToken(
     { transaction: fromUint8Array(signed) },
     `mint=${mint}`,
   )
-  const signature = await rpc<string>(d, 'sendTransaction', [
-    co.transaction,
-    { encoding: 'base64', preflightCommitment: 'confirmed' },
-  ])
+  let signature: string
+  let acknowledged = true
+  try {
+    signature = await rpc<string>(d, 'sendTransaction', [
+      co.transaction,
+      { encoding: 'base64', preflightCommitment: 'confirmed' },
+    ])
+    if (typeof signature !== 'string' || !signature) throw new WatchError('network', WATCH_MESSAGES.network)
+  } catch (error) {
+    if (!(error instanceof WatchError) || error.code !== 'network') throw error
+    // A lost submission response does not imply rejection. Poll the sponsor signature, never resend.
+    acknowledged = false
+    try {
+      signature = getSignatureFromTransaction(getTransactionDecoder().decode(toUint8Array(co.transaction)))
+    } catch {
+      throw new WatchError('unconfirmed', WATCH_MESSAGES.unconfirmed)
+    }
+  }
 
   onStep?.('confirming')
   const until = d.now() + CONFIRM_TIMEOUT_MS
   while (d.now() < until) {
+    if (until - d.now() <= POLL_MS) break
     await d.sleep(POLL_MS)
     let st: { value: Array<{ confirmationStatus?: string | null; err: unknown } | null> }
     try {
-      st = await rpc(d, 'getSignatureStatuses', [[signature]])
-    } catch (e) {
-      if (e instanceof WatchError && e.code === 'network') continue
-      throw e
+      st = await rpc(d, 'getSignatureStatuses', [[signature]], Math.max(1, Math.min(REQUEST_MS, until - d.now())))
+    } catch {
+      // An unavailable status endpoint does not imply a failed transaction.
+      continue
     }
-    const s = st.value[0]
+    const s = st.value?.[0]
     if (s?.err) throw new WatchError('failed_onchain', WATCH_MESSAGES.failed_onchain)
     if (s && (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized')) {
       return { signature, status: 'confirmed' }
     }
   }
+  if (!acknowledged) throw new WatchError('unconfirmed', WATCH_MESSAGES.unconfirmed, signature)
   return { signature, status: 'sent' }
 }
