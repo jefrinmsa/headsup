@@ -14,7 +14,7 @@ Facts, not verdicts: Heads Up never calls a token good or bad and never picks on
 
 > Built for the Long Tail hackathon (CoinGecko API × Solana Mobile × Superteam), Seeker Mobile Apps track.
 
-[Watch the 1:28 demo](https://youtu.be/9r1cOYN7QJc) · [Download the signed APK and checksum (v1.2.3)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.3)
+[Watch the 2:53 narrated demo](https://youtu.be/imJDvCJy1ow) · [Download the signed APK and checksum (v1.2.3)](https://github.com/jefrinmsa/headsup/releases/tag/v1.2.3)
 
 **What to look for in 3 minutes** ([full steps](#try-it-as-a-judge-emulator-about-3-minutes)):
 
